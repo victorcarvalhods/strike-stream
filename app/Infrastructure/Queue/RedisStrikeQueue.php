@@ -5,71 +5,36 @@ declare(strict_types=1);
 namespace App\Infrastructure\Queue;
 
 use App\Domain\Aggregate\Strike;
-use App\Domain\Factory\StrikeFactory;
-use App\Domain\Gateway\StrikeConsumerInterface;
 use App\Domain\Gateway\StrikeQueueInterface;
 use App\Domain\ValueObject\Detection;
-use DateTimeImmutable;
-use Hyperf\Process\ProcessManager;
+use Hyperf\Contract\ConfigInterface;
 use Hyperf\Redis\Redis;
+use Hyperf\Redis\RedisFactory;
 
-final class RedisStrikeQueue implements StrikeQueueInterface, StrikeConsumerInterface
+final class RedisStrikeQueue implements StrikeQueueInterface
 {
-    private const STREAM = 'lightning-events';
+    private readonly Redis $redis;
 
-    private const GROUP = 'strike-storage';
+    private readonly string $stream;
 
-    private const CONSUMER = 'storage';
+    private readonly int $maxLength;
 
-    private const MAX_LENGTH = 100000;
-
-    private const BATCH_SIZE = 100;
-
-    private const BLOCK_MILLISECONDS = 5000;
-
-    public function __construct(
-        private readonly Redis $redis,
-        private readonly StrikeFactory $strikes,
-    ) {
+    public function __construct(RedisFactory $redisFactory, ConfigInterface $config)
+    {
+        $this->redis = $redisFactory->get($config->get('strike_queue.pool'));
+        $this->stream = $config->get('strike_queue.stream');
+        $this->maxLength = $config->get('strike_queue.max_length');
     }
 
     public function push(Strike $strike): void
     {
         $this->redis->xAdd(
-            self::STREAM,
+            $this->stream,
             '*',
             ['strike' => json_encode($this->serialize($strike))],
-            self::MAX_LENGTH,
+            $this->maxLength,
             true,
         );
-    }
-
-    public function consume(callable $handler): void
-    {
-        $this->redis->xGroup('CREATE', self::STREAM, self::GROUP, '0', true);
-        $position = '0';
-
-        while (ProcessManager::isRunning()) {
-            $response = $this->redis->xReadGroup(
-                self::GROUP,
-                self::CONSUMER,
-                [self::STREAM => $position],
-                self::BATCH_SIZE,
-                self::BLOCK_MILLISECONDS,
-            );
-            $messages = $response[self::STREAM] ?? [];
-
-            if ($messages === []) {
-                $position = '>';
-
-                continue;
-            }
-
-            foreach ($messages as $id => $fields) {
-                $handler($this->deserialize(json_decode($fields['strike'], true)));
-                $this->redis->xAck(self::STREAM, self::GROUP, [$id]);
-            }
-        }
     }
 
     private function serialize(Strike $strike): array
@@ -89,16 +54,5 @@ final class RedisStrikeQueue implements StrikeQueueInterface, StrikeConsumerInte
                 $strike->detections,
             ),
         ];
-    }
-
-    private function deserialize(array $data): Strike
-    {
-        return $this->strikes->reconstitute(
-            $data['id'],
-            $data['latitude'],
-            $data['longitude'],
-            new DateTimeImmutable($data['occurred_at']),
-            $data['detections'],
-        );
     }
 }

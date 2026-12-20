@@ -1,4 +1,9 @@
 <?php
 
 declare(strict_types=1);
-return [];
+
+use App\Presentation\Console\Command\StoreStrikesCommand;
+
+return [
+    StoreStrikesCommand::class,
+];

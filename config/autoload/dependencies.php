@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domain\Gateway\StrikeConsumerInterface;
 use App\Domain\Gateway\StrikeFeedInterface;
 use App\Domain\Gateway\StrikeQueueInterface;
 use App\Domain\Gateway\UuidGeneratorInterface;
@@ -21,7 +20,6 @@ use Hyperf\Contract\StdoutLoggerInterface;
 return [
     Cluster::class => CassandraClusterFactory::class,
     DatabaseRepositoryInterface::class => CassandraDatabaseRepository::class,
-    StrikeConsumerInterface::class => RedisStrikeQueue::class,
     StrikeFeedInterface::class => BlitzortungStrikeFeed::class,
     StrikeQueueInterface::class => RedisStrikeQueue::class,
     StrikeRepositoryInterface::class => CassandraStrikeRepository::class,
