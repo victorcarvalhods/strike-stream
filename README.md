@@ -47,6 +47,7 @@ Para os demais comandos, rode `./hf help`.
 | `./hf test` | Testes unitários e de integração |
 | `./hf check` | Formatação, PHPStan e testes, antes de um pull request |
 | `./hf web` | Interface web do Cassandra, somente leitura e só para uso local |
+| `./hf insight` | Redis Insight, para ver a fila no Redis, só para uso local |
 
 ## Documentação
 

@@ -63,6 +63,7 @@ Tudo roda em Docker. Na máquina só são necessários o Docker e o Docker Compo
 |---|---|
 | `./hf` | Script na raiz com os comandos do dia a dia: subir o ambiente, migrations, testes e qualidade. Ver [desenvolvimento.md](desenvolvimento.md). |
 | `cassandra-web` (`ipushc/cassandra-web:v1.1.6`) | Interface web somente leitura para ver os dados do Cassandra no ambiente local. Sobe só com `./hf web`. Ver os riscos em [operacao.md](operacao.md#interface-web-do-cassandra). |
+| Redis Insight (`redis/redisinsight:3.12.0`) | Interface oficial do Redis para ver o stream da fila e rodar comandos no ambiente local. Sobe só com `./hf insight`. Ver [operacao.md](operacao.md#redis-insight). |
 
 ## Imagens Docker
 

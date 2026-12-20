@@ -6,7 +6,7 @@ Guia para preparar o ambiente, rodar os testes e contribuir. Tudo roda em Docker
 
 - Docker com o plugin Compose v2.
 - Bash, para o script `./hf`.
-- Portas livres em `127.0.0.1`: 9501 (API) e 9042 (Cassandra). A 3000 também, se for usar a interface web do Cassandra.
+- Portas livres em `127.0.0.1`: 9501 (API) e 9042 (Cassandra). A 3000 e a 5540 também, se for usar a interface web do Cassandra e o Redis Insight.
 
 ## Primeira vez
 
@@ -47,6 +47,7 @@ Alterações em `app/` e `config/` reiniciam o servidor HTTP automaticamente. Os
 | `./hf down` | Para os containers e mantém os dados |
 | `./hf clean` | Para os containers e apaga os volumes do Cassandra e do Redis (pede confirmação) |
 | `./hf web` | Sobe a interface web do Cassandra, somente leitura |
+| `./hf insight` | Sobe o Redis Insight, para ver a fila no Redis |
 | `./hf status` | Lista os serviços |
 | `./hf logs [serviço]` | Acompanha os logs |
 | `./hf restart [serviço]` | Reinicia os serviços |
@@ -74,6 +75,7 @@ Ficam no `.env`. Os valores do `.env.example` servem para o ambiente local.
 | `APP_PORT` | `9501` | Porta da API no host |
 | `CASSANDRA_FORWARD_PORT` | `9042` | Porta do Cassandra no host |
 | `CASSANDRA_WEB_PORT` | `3000` | Porta da interface web do Cassandra no host |
+| `REDIS_INSIGHT_PORT` | `5540` | Porta do Redis Insight no host |
 | `CASSANDRA_HOSTS` | `cassandra` | Nós do Cassandra, separados por vírgula |
 | `CASSANDRA_PORT` | `9042` | Porta do Cassandra |
 | `CASSANDRA_KEYSPACE` | `strike_stream` | Keyspace |
