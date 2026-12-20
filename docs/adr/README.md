@@ -23,6 +23,6 @@ Como criar ou substituir uma ADR: [ADR 0001](0001-registrar-decisoes-em-adrs.md)
 | [0017: Comentários no código](0017-comentarios-no-codigo.md) | Aceita | Não |
 | [0018: Configuração em arquivos, sem annotations](0018-configuracao-sem-annotations.md) | Aceita | Não |
 | [0019: Simplicidade](0019-simplicidade.md) | Aceita | Não |
-| [0020: Acesso a dados com query builder, sem models](0020-query-builder-sem-raw-sql.md) | Aceita | Sim |
+| [0020: Acesso a dados com query builder, sem models](0020-query-builder-sem-raw-sql.md) | Aceita | Não |
 | [0021: Uso e estabilidade do domínio](0021-estabilidade-do-dominio.md) | Aceita | Não |
 | [0022: Responsabilidade e reuso de casos de uso](0022-casos-de-uso.md) | Aceita | Não |

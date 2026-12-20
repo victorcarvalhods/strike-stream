@@ -14,6 +14,7 @@ Models Active Record misturam dados, persistência e regra de negócio, o que co
 Usar somente o query builder de `Hyperf\DbConnection\Db`, dentro de `app/Infrastructure/Persistence`. Não criar models nem usar `gen:model`.
 
 - **Não usar raw SQL, a menos que o usuário peça explicitamente.** Isso inclui `Db::select('...')`, `statement`, `unprepared`, `Db::raw`, `selectRaw`, `whereRaw` e similares, também nas migrations.
+- Exceção autorizada pelo usuário: `DbDatabaseRepository` verifica a conexão com `select('SELECT 1')`, sem valores externos. Nenhum outro raw SQL é permitido.
 - Se o query builder não atender ou o ganho de desempenho for relevante, o agente explica o motivo e pergunta antes de escrever SQL.
 - No raw SQL autorizado, valores externos vão sempre por binding, nunca concatenados.
 - O `Db` é recebido pelo construtor, não chamado de forma estática.
@@ -25,7 +26,3 @@ Usar somente o query builder de `Hyperf\DbConnection\Db`, dentro de `app/Infrast
 - As consultas têm um estilo único e usam binding por padrão.
 - O mapeamento é manual, sem relações, casts ou timestamps automáticos.
 - Consultas avançadas do MySQL exigem autorização.
-
-## Pendente
-
-- `DbDatabaseRepository` usa `select('SELECT 1')` para verificar a conexão. Falta decidir se essa exceção é autorizada.
