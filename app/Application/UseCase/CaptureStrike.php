@@ -7,7 +7,7 @@ namespace App\Application\UseCase;
 use App\Domain\Aggregate\Strike;
 use App\Domain\Gateway\StrikeQueueInterface;
 
-final class CaptureStrikes
+final class CaptureStrike
 {
     public function __construct(private readonly StrikeQueueInterface $queue)
     {

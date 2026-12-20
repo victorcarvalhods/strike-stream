@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Process;
 
-use App\Application\UseCase\CaptureStrikes;
+use App\Application\UseCase\CaptureStrike;
 use App\Domain\Gateway\StrikeFeedInterface;
 use Psr\Container\ContainerInterface;
 
@@ -15,7 +15,7 @@ final class CaptureStrikesProcess extends AbstractProcess
     public function __construct(
         ContainerInterface $container,
         private readonly StrikeFeedInterface $feed,
-        private readonly CaptureStrikes $captureStrikes,
+        private readonly CaptureStrike $captureStrikes,
     ) {
         parent::__construct($container);
     }

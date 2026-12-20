@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace HyperfTest\Cases\Unit\Presentation;
 
-use App\Application\UseCase\CaptureStrikes;
+use App\Application\UseCase\CaptureStrike;
 use App\Domain\Aggregate\Strike;
 use App\Domain\Factory\StrikeFactory;
 use App\Domain\Factory\UuidFactory;
@@ -36,7 +36,7 @@ final class CaptureStrikesProcessTest extends TestCase
         (new CaptureStrikesProcess(
             $container,
             $this->feed([$first, $second]),
-            new CaptureStrikes($queue),
+            new CaptureStrike($queue),
         ))->handle();
 
         self::assertSame([$first, $second], $queue->pushed);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace HyperfTest\Cases\Unit\Application;
 
-use App\Application\UseCase\CaptureStrikes;
+use App\Application\UseCase\CaptureStrike;
 use App\Domain\Aggregate\Strike;
 use App\Domain\Factory\StrikeFactory;
 use App\Domain\Factory\UuidFactory;
@@ -13,7 +13,7 @@ use App\Domain\Gateway\UuidGeneratorInterface;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
-final class CaptureStrikesTest extends TestCase
+final class CaptureStrikeTest extends TestCase
 {
     public function testPushesTheGivenStrikeToTheQueue(): void
     {
@@ -21,7 +21,7 @@ final class CaptureStrikesTest extends TestCase
             ->create(-23.55, -46.63, new DateTimeImmutable('2026-12-20T14:13:51.222+00:00'));
         $queue = $this->queue();
 
-        (new CaptureStrikes($queue))->execute($strike);
+        (new CaptureStrike($queue))->execute($strike);
 
         self::assertSame([$strike], $queue->pushed);
     }
