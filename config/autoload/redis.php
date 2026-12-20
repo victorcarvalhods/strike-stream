@@ -31,7 +31,7 @@ return [
             'max_idle_time' => (float) env('REDIS_MAX_IDLE_TIME', 60),
         ],
         'options' => [
-            'read_timeout' => -1,
+            'read_timeout' => 10.0,
         ],
     ],
 ];
