@@ -12,7 +12,7 @@ Um aggregate precisa de identidade desde a criação, antes de existir no banco,
 Aggregates e entities são identificados por UUIDv7, gerado no domínio e guardado em `BINARY(16)`.
 
 - O value object `Uuid` e sua factory usam só PHP (`random_bytes` e o relógio), sem biblioteca no `Domain`.
-- Nas migrations, a coluna é `char('id', 16)->charset('binary')`, que o MySQL cria como `BINARY(16)`. O `binary()` do Hyperf cria `BLOB`.
+- Nas migrations, a coluna é `BINARY(16)`. Não use `BLOB` nem `CHAR(36)`.
 - O repositório converte entre o formato binário e o textual. API, logs e eventos usam o textual.
 
 ## Alternativas

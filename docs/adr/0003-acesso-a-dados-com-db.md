@@ -1,6 +1,6 @@
 # ADR 0003: Acesso a dados com Db, sem models
 
-- **Status:** Substituída por [ADR 0020](0020-query-builder-sem-raw-sql.md)
+- **Status:** Substituída por [ADR 0025](0025-query-builder-e-sql-em-migrations.md)
 - **Data:** 2026-12-20
 
 ## Contexto

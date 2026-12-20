@@ -6,7 +6,7 @@ Como criar ou substituir uma ADR: [ADR 0001](0001-registrar-decisoes-em-adrs.md)
 |---|---|---|
 | [0001: Registrar decisões em ADRs](0001-registrar-decisoes-em-adrs.md) | Aceita | Não |
 | [0002: DDD + Hexagonal sobre a estrutura do Hyperf](0002-ddd-hexagonal-sobre-hyperf.md) | Aceita | Não |
-| [0003: Acesso a dados com Db, sem models](0003-acesso-a-dados-com-db.md) | Substituída pela 0020 | – |
+| [0003: Acesso a dados com Db, sem models](0003-acesso-a-dados-com-db.md) | Substituída pela 0025 | – |
 | [0004: Ambiente somente em Docker](0004-ambiente-em-docker.md) | Aceita | Não |
 | [0005: Estado e corrotinas](0005-estado-e-corrotinas.md) | Aceita | Não |
 | [0006: Identificadores UUIDv7](0006-identificadores-uuidv7.md) | Aceita | Não |
@@ -23,7 +23,9 @@ Como criar ou substituir uma ADR: [ADR 0001](0001-registrar-decisoes-em-adrs.md)
 | [0017: Comentários no código](0017-comentarios-no-codigo.md) | Aceita | Não |
 | [0018: Configuração em arquivos, sem annotations](0018-configuracao-sem-annotations.md) | Aceita | Não |
 | [0019: Simplicidade](0019-simplicidade.md) | Aceita | Não |
-| [0020: Acesso a dados com query builder, sem models](0020-query-builder-sem-raw-sql.md) | Aceita | Não |
+| [0020: Acesso a dados com query builder, sem models](0020-query-builder-sem-raw-sql.md) | Substituída pela 0025 | – |
+| [0024: Migrations com Flyway](0024-migrations-com-flyway.md) | Aceita | Não |
+| [0025: Query builder e SQL nas migrations](0025-query-builder-e-sql-em-migrations.md) | Aceita | Não |
 | [0021: Uso e estabilidade do domínio](0021-estabilidade-do-dominio.md) | Aceita | Não |
 | [0022: Responsabilidade e reuso de casos de uso](0022-casos-de-uso.md) | Aceita | Não |
 | [0023: Prioridade de testes unitários e cobertura mínima](0023-cobertura-e-prioridade-de-testes.md) | Aceita | Sim |

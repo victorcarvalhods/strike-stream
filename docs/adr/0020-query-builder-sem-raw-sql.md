@@ -1,6 +1,6 @@
 # ADR 0020: Acesso a dados com query builder, sem models
 
-- **Status:** Aceita
+- **Status:** Substituída pela [ADR 0025](0025-query-builder-e-sql-em-migrations.md)
 - **Data:** 2026-12-20
 
 Substitui a [ADR 0003](0003-acesso-a-dados-com-db.md).
