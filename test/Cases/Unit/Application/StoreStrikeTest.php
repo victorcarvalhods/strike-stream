@@ -9,6 +9,7 @@ use App\Domain\Aggregate\Strike;
 use App\Domain\Exception\InvalidCoordinates;
 use App\Domain\Factory\StrikeFactory;
 use App\Domain\Factory\UuidFactory;
+use App\Domain\Gateway\UuidGeneratorInterface;
 use App\Domain\Repository\StrikeRepositoryInterface;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
@@ -40,7 +41,17 @@ final class StoreStrikeTest extends TestCase
 
     private function useCase(StrikeRepositoryInterface $repository): StoreStrike
     {
-        return new StoreStrike($repository, new StrikeFactory(new UuidFactory()));
+        return new StoreStrike($repository, new StrikeFactory(new UuidFactory($this->uuids())));
+    }
+
+    private function uuids(): UuidGeneratorInterface
+    {
+        return new class implements UuidGeneratorInterface {
+            public function generate(): string
+            {
+                return '0197a3e0-0000-7000-8000-000000000000';
+            }
+        };
     }
 
     private function repository(): object

@@ -11,7 +11,7 @@ Um aggregate precisa de identidade desde a criação, antes de existir no banco,
 
 Aggregates e entities são identificados por UUIDv7, gerado no domínio e guardado em `BINARY(16)`.
 
-- O value object `Uuid` e sua factory não dependem de biblioteca, exceto a geração, que usa `ramsey/uuid`. Veja a [ADR 0028](0028-geracao-de-uuidv7-com-ramsey.md).
+- O value object `Uuid` e sua factory não dependem de biblioteca. A geração fica atrás da interface `UuidGeneratorInterface`, do `Domain`, com implementação em `Infrastructure`. Veja a [ADR 0028](0028-geracao-de-uuidv7-com-ramsey.md).
 - Nas migrations, a coluna é `uuid` do Cassandra, e o repositório converte para `Cassandra\Uuid`. Veja a [ADR 0026](0026-acesso-a-dados-com-cassandra.md).
 - O repositório converte entre o tipo do driver e o textual. API, logs e eventos usam o textual.
 

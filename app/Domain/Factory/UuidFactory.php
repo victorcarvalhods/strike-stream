@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Domain\Factory;
 
+use App\Domain\Gateway\UuidGeneratorInterface;
 use App\Domain\ValueObject\Uuid;
-use Ramsey\Uuid\Uuid as RamseyUuid;
 
 final class UuidFactory
 {
+    public function __construct(private readonly UuidGeneratorInterface $generator)
+    {
+    }
+
     public function create(): Uuid
     {
-        return new Uuid(RamseyUuid::uuid7()->toString());
+        return new Uuid($this->generator->generate());
     }
 }
