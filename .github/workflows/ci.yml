@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Style, static analysis and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" >> .env
+          docker compose build app
+          docker compose run --rm --no-deps -T app composer install --no-interaction
+      - name: Code style
+        run: docker compose run --rm --no-deps -T app composer cs-fix -- --dry-run --diff
+      - name: Static analysis
+        run: docker compose run --rm --no-deps -T app composer analyse
+      - name: Unit tests with minimum coverage
+        run: docker compose run --rm --no-deps -T app composer test:unit
+
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" >> .env
+          docker compose build app
+          docker compose run --rm --no-deps -T app composer install --no-interaction
+      - name: Integration tests
+        run: docker compose run --rm -T app composer test:integration
