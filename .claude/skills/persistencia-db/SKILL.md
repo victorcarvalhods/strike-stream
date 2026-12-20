@@ -88,4 +88,5 @@ Schema::create('strikes', function (Blueprint $table) {
 
 ## Testes
 
-Ficam em `test/Cases/Integration`, com o MySQL real. Antes do primeiro teste que grave dados, separe o banco de testes do de desenvolvimento (pendência da ADR 0013).
+- **Unitário**, em `test/Cases/Unit/Infrastructure`, com `Db` simulado por Mockery: conversão dos dados e tratamento de falhas. Conta para os 80% de cobertura (ADR 0023).
+- **Integração**, em `test/Cases/Integration`, com o banco `strike_stream_test`: prova que cada consulta funciona. Não repita o que o unitário já cobre.

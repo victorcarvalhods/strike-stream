@@ -44,7 +44,8 @@ O motivo e os detalhes estão em [docs/adr](docs/adr/README.md). Leia a ADR do a
 - Formato é validado na `Request`; regra de negócio, no domínio (0010).
 - A transação fica no repositório, uma por aggregate (0011).
 - Datas em `DateTimeImmutable` e UTC (0012).
-- Testes unitários sem I/O; integração com MySQL e Redis reais (0013).
+- Priorize testes unitários, sem I/O. Use integração, com MySQL e Redis reais, só para o que o unitário não prova: consultas, migrations, rotas e registros (0023).
+- Testes unitários cobrem ao menos 80% das linhas de `app/`, verificados por `composer test:unit`. Não escreva teste sem valor para atingir o número, nem reduza o limite ou exclua arquivos sem autorização (0023).
 - Antes de concluir: `composer cs-fix`, `composer analyse` e `composer test` (0014).
 - Commits em inglês, no padrão Conventional Commits (0015).
 - Logs na saída padrão, só em `Infrastructure` e `Presentation` (0016).

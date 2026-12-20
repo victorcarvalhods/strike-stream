@@ -16,7 +16,7 @@ Como criar ou substituir uma ADR: [ADR 0001](0001-registrar-decisoes-em-adrs.md)
 | [0010: Validação de entrada](0010-validacao-de-entrada.md) | Aceita | Sim |
 | [0011: Transações](0011-transacoes.md) | Aceita | Não |
 | [0012: Datas em UTC](0012-datas-em-utc.md) | Aceita | Não |
-| [0013: Estratégia de testes](0013-estrategia-de-testes.md) | Aceita | Não |
+| [0013: Estratégia de testes](0013-estrategia-de-testes.md) | Substituída pela 0023 | – |
 | [0014: Qualidade de código](0014-qualidade-de-codigo.md) | Aceita | Não |
 | [0015: Fluxo Git e commits](0015-fluxo-git.md) | Aceita | Não |
 | [0016: Logs](0016-logs.md) | Aceita | Não |
@@ -26,3 +26,4 @@ Como criar ou substituir uma ADR: [ADR 0001](0001-registrar-decisoes-em-adrs.md)
 | [0020: Acesso a dados com query builder, sem models](0020-query-builder-sem-raw-sql.md) | Aceita | Não |
 | [0021: Uso e estabilidade do domínio](0021-estabilidade-do-dominio.md) | Aceita | Não |
 | [0022: Responsabilidade e reuso de casos de uso](0022-casos-de-uso.md) | Aceita | Não |
+| [0023: Prioridade de testes unitários e cobertura mínima](0023-cobertura-e-prioridade-de-testes.md) | Aceita | Sim |

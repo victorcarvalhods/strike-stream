@@ -1,6 +1,6 @@
 # ADR 0013: Estratégia de testes
 
-- **Status:** Aceita
+- **Status:** Substituída por [ADR 0023](0023-cobertura-e-prioridade-de-testes.md)
 - **Data:** 2026-12-20
 
 ## Contexto

@@ -182,8 +182,8 @@ O container entrega a mesma instância a todas as requisições simultâneas.
 4. Escreva o caso de uso e seu teste em `test/Cases/Unit`, com implementações falsas das interfaces.
 5. Implemente a `Infrastructure` e registre em `config/`.
 6. Exponha pela `Presentation`.
-7. Teste repositórios e endpoints em `test/Cases/Integration`.
-8. Rode:
+7. Teste em `test/Cases/Unit` as decisões e conversões da `Infrastructure` e da `Presentation`. Em `test/Cases/Integration`, só consultas, rotas e registros (ADR 0023).
+8. Rode (o `test` falha se a cobertura unitária de `app/` ficar abaixo de 80%):
 
 ```bash
 docker compose exec app composer cs-fix

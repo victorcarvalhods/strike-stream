@@ -78,10 +78,12 @@ Converte objetos do domínio ou arrays no formato da API. Datas saem em ISO 8601
 
 ## Testes
 
-Em `test/Cases/Integration`, com `Hyperf\Testing\TestCase`:
+Teste controllers, resources e handlers primeiro em `test/Cases/Unit/Presentation`, instanciando as classes. Eles contam para os 80% de cobertura (ADR 0023).
+
+Em `test/Cases/Integration`, com `Hyperf\Testing\TestCase`, teste só a rota e o que depende do framework:
 
 ```php
 $this->get('/v1/strikes/' . $id)->assertOk()->assertJsonPath('data.id', $id);
 ```
 
-Cubra o sucesso e os erros que o endpoint pode causar, sem repetir casos já cobertos nos testes unitários.
+Um caso de sucesso por endpoint costuma bastar. Os erros já cobertos nos testes unitários não se repetem aqui.

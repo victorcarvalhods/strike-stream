@@ -19,6 +19,8 @@ Verifique em http://localhost:9501/health. Alterações em `app/` e `config/` re
 ```bash
 docker compose logs -f app
 docker compose exec app composer test
+docker compose exec app composer test:unit
+docker compose exec app composer test:integration
 docker compose exec app composer analyse
 docker compose exec app composer cs-fix
 docker compose exec app composer require vendor/pacote
@@ -32,6 +34,10 @@ Imagem de produção:
 ```bash
 docker build --target prod -t strike-stream .
 ```
+
+## Testes e CI
+
+`composer test:unit` roda sem banco e falha se a cobertura de `app/` ficar abaixo de 80%. `composer test:integration` usa MySQL e Redis. O CI, em `.github/workflows/ci.yml`, roda os mesmos comandos em containers.
 
 ## Banco de dados
 
