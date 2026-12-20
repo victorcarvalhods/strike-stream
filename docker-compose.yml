@@ -151,6 +151,22 @@ services:
       timeout: 3s
       retries: 10
 
+  redisinsight:
+    image: redis/redisinsight:3.12.0
+    profiles: [tools]
+    environment:
+      RI_REDIS_HOST: redis
+      RI_REDIS_PORT: 6379
+      RI_REDIS_ALIAS: strike-stream
+    ports:
+      - "127.0.0.1:${REDIS_INSIGHT_PORT:-5540}:5540"
+    volumes:
+      - redisinsight-data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+
 volumes:
   cassandra-data:
   redis-data:
+  redisinsight-data:

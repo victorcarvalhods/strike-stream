@@ -1,81 +1,76 @@
 # strike-stream
 
-API em [Hyperf](https://github.com/hyperf/hyperf) (PHP 8.4 + Swoole). Roda inteiramente em Docker: não é preciso ter PHP, Composer, Cassandra ou Redis na máquina.
+Captura em tempo real os raios detectados pela rede [Blitzortung](https://www.blitzortung.org) e guarda cada um, com as estações que o detectaram, no Cassandra. Uma API em [Hyperf](https://github.com/hyperf/hyperf) (PHP 8.4 + Swoole) vai expor as consultas por data, região e estação; hoje ela responde só a saúde do serviço.
 
-## Subindo
+```mermaid
+flowchart LR
+    B[(Blitzortung<br/>WebSocket)] --> C[strikes:capture]
+    C --> R[(Redis Stream)]
+    R --> S[strikes:store]
+    S --> K[(Cassandra)]
+    A[API HTTP] --> K
+```
+
+Tudo roda em Docker: não é preciso ter PHP, Composer, Cassandra ou Redis na máquina.
+
+## Começando
 
 ```bash
-cp .env.example .env
+./hf setup
 ```
 
 ```bash
-docker compose up -d --build
+./hf up
 ```
 
-Verifique em http://localhost:9501/health. Alterações em `app/` e `config/` reiniciam o servidor automaticamente.
+O `setup` cria o `.env`, constrói a imagem e instala as dependências. O `up` sobe a API, os dois workers, o Cassandra, o Redis e as interfaces web dos dois bancos, e aplica as migrations.
 
-## Comandos
+Confira em http://localhost:9501/health. Em alguns segundos os raios começam a chegar:
 
 ```bash
-docker compose logs -f app
-docker compose exec app composer test
-docker compose exec app composer test:unit
-docker compose exec app composer test:integration
-docker compose exec app composer analyse
-docker compose exec app composer cs-fix
-docker compose exec app composer require vendor/pacote
-docker compose down
+./hf logs capture store
 ```
-
-Migrations, com o Flyway (CQL):
 
 ```bash
-docker compose run --rm flyway info
-docker compose run --rm flyway migrate
-docker compose run --rm flyway validate
-docker compose run --rm flyway repair
-docker compose run --rm flyway-revert
-docker compose run --rm flyway-reset
-docker compose run --rm flyway-test
+docker compose exec cassandra cqlsh -k strike_stream -e "SELECT id, occurred_at, latitude, longitude FROM strikes LIMIT 10;"
 ```
 
-Imagem de produção:
+Para os demais comandos, rode `./hf help`.
 
-```bash
-docker build --target prod -t strike-stream .
-```
+## Comandos principais
 
-## Testes e CI
+| Comando | O que faz |
+|---|---|
+| `./hf up` / `./hf down` | Sobe ou para o ambiente, mantendo os dados |
+| `./hf logs [serviço]` | Acompanha os logs |
+| `./hf migrate` | Aplica as migrations do Flyway |
+| `./hf test` | Testes unitários e de integração |
+| `./hf check` | Formatação, PHPStan e testes, antes de um pull request |
+| `./hf web` | Sobe só a interface web do Cassandra, somente leitura |
+| `./hf insight` | Sobe só o Redis Insight, para ver a fila no Redis |
 
-`composer test:unit` roda sem banco e falha se a cobertura de `app/` ficar abaixo de 80%. `composer test:integration` usa Cassandra e Redis. O CI, em `.github/workflows/ci.yml`, roda os mesmos comandos em containers.
+## Documentação
 
-## Banco de dados
+| Documento | Conteúdo |
+|---|---|
+| [Arquitetura](docs/arquitetura.md) | Serviços, camadas, fluxos de captura e armazenamento, garantias e limites |
+| [Domínio](docs/dominio.md) | Glossário, aggregate, value objects, factories, portas e casos de uso |
+| [Blitzortung](docs/blitzortung.md) | Especificação observada do WebSocket e como o projeto o consome |
+| [Banco de dados](docs/banco-de-dados.md) | Tabela `strikes`, geohash, índices SAI, consultas, migrations e formato da fila |
+| [Tecnologias](docs/tecnologias.md) | Stack, versões, motivos das escolhas e pools de conexão |
+| [Desenvolvimento](docs/desenvolvimento.md) | Ambiente, variáveis, testes, qualidade e convenções |
+| [Operação](docs/operacao.md) | Logs, fila, dados, falhas comuns e o que falta para produção |
+| [ADRs](docs/adr/README.md) | Decisões de arquitetura e seus motivos |
 
-O banco é Cassandra 5.0. Os keyspaces `strike_stream` (desenvolvimento) e `strike_stream_test` (testes) são criados pelo serviço `cassandra-init`.
+As regras para quem escreve código, inclusive assistentes de IA, estão no [CLAUDE.md](CLAUDE.md).
 
-O esquema muda só por migrations CQL do Flyway, em `database/migrations/`, com nome `V<data-hora UTC>__<descrição>.cql`. Cada reversão fica em `database/reverts/`, com `U` no lugar de `V`:
+## Estado do projeto
 
-```sql
-CREATE TABLE exemplos (
-    id uuid PRIMARY KEY
-);
-```
-
-- `flyway-revert` desfaz a última migration aplicada. Serve para desenvolvimento e não recupera dados.
-- `flyway-reset` apaga o keyspace de desenvolvimento e reaplica tudo. `flyway-test` faz o mesmo no `strike_stream_test`.
-- Os comandos do Flyway ficam em serviços com perfil `tools`, fora do `docker compose up`.
-- Não use `php bin/hyperf.php migrate` nem `gen:migration`: o projeto usa só o Flyway. Veja a [ADR 0027](docs/adr/0027-flyway-com-cassandra.md).
-
-O projeto **não usa models**. O CQL fica em `app/Infrastructure/Persistence`, com valores por binding, e é executado por `CassandraConnection`:
-
-```php
-$rows = $this->connection->execute('SELECT id FROM strikes WHERE id = ?', [new Uuid($id)]);
-```
-
-Cada consulta lê uma página, e cada tabela é desenhada para as consultas que a usam. Veja a [ADR 0026](docs/adr/0026-acesso-a-dados-com-cassandra.md).
-
-## Arquitetura
-
-DDD + Hexagonal sobre a estrutura padrão do Hyperf. As regras estão em [CLAUDE.md](CLAUDE.md) e nas skills em `.claude/skills`.
-
-As decisões e seus motivos estão em [docs/adr](docs/adr/README.md).
+| Parte | Situação |
+|---|---|
+| Captura do feed da Blitzortung | Pronta |
+| Fila no Redis Streams, com entrega ao menos uma vez | Pronta |
+| Gravação no Cassandra | Pronta |
+| Índices de consulta por data, geohash e estação | Prontos |
+| API de consulta | Não iniciada |
+| Preparação para produção | Pendente: persistência do Redis, deduplicação entre reinícios da captura, replicação do Cassandra |

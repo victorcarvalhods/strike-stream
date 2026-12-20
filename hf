@@ -12,10 +12,11 @@ Uso: ./hf <comando> [argumentos]
 
 Ambiente
   setup               prepara o projeto: .env, imagem e dependências do Composer
-  up                  sobe tudo (app, captura, armazenamento, Cassandra, Redis) e aplica as migrations
+  up                  sobe tudo (app, captura, armazenamento, Cassandra, Redis, cassandra-web, Redis Insight) e aplica as migrations
   down                para os containers e mantém os dados
   clean               para os containers e apaga os volumes (pede confirmação)
-  web                 sobe a interface web do Cassandra, somente leitura (não vem no up)
+  web                 sobe a interface web do Cassandra, somente leitura
+  insight             sobe o Redis Insight, para ver a fila no Redis
   status              lista os serviços
   logs [serviço]      acompanha os logs de todos os serviços, ou só do indicado
   restart [serviço]   reinicia todos os serviços, ou só o indicado
@@ -116,14 +117,23 @@ cmd_setup() {
 cmd_up() {
     prepare
     dc up -d
+    dc up -d cassandra-web redisinsight
     wait_healthy cassandra
     dc run --rm flyway migrate
-    echo "Projeto no ar. Health: http://localhost:$(env_port APP_PORT 9501)/health"
+    echo "Projeto no ar."
+    echo "  Health:           http://localhost:$(env_port APP_PORT 9501)/health"
+    echo "  Cassandra (web):  http://localhost:$(env_port CASSANDRA_WEB_PORT 3000)"
+    echo "  Redis Insight:    http://localhost:$(env_port REDIS_INSIGHT_PORT 5540)"
 }
 
 cmd_web() {
     dc up -d cassandra-web
     echo "Interface do Cassandra (somente leitura): http://localhost:$(env_port CASSANDRA_WEB_PORT 3000)"
+}
+
+cmd_insight() {
+    dc up -d redisinsight
+    echo "Redis Insight: http://localhost:$(env_port REDIS_INSIGHT_PORT 5540)"
 }
 
 cmd_clean() {
@@ -171,6 +181,7 @@ case "$cmd" in
     down) dc_all down ;;
     clean) cmd_clean ;;
     web) cmd_web ;;
+    insight) cmd_insight ;;
     status) dc_all ps ;;
     logs) dc_all logs -f --tail=200 "$@" ;;
     restart) dc_all restart "$@" ;;
