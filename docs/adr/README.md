@@ -9,7 +9,7 @@ Como criar ou substituir uma ADR: [ADR 0001](0001-registrar-decisoes-em-adrs.md)
 | [0003: Acesso a dados com Db, sem models](0003-acesso-a-dados-com-db.md) | Substituída pela 0025 | – |
 | [0004: Ambiente somente em Docker](0004-ambiente-em-docker.md) | Aceita | Não |
 | [0005: Estado e corrotinas](0005-estado-e-corrotinas.md) | Aceita | Não |
-| [0006: Identificadores UUIDv7](0006-identificadores-uuidv7.md) | Aceita, armazenamento alterado pela 0026 | Não |
+| [0006: Identificadores UUIDv7](0006-identificadores-uuidv7.md) | Aceita, armazenamento e geração alterados pelas 0026 e 0028 | Não |
 | [0007: Envelope de resposta HTTP](0007-envelope-de-resposta-http.md) | Aceita | Não |
 | [0008: Eventos de domínio síncronos](0008-eventos-de-dominio-sincronos.md) | Aceita | Não |
 | [0009: Rotas e versionamento da API](0009-rotas-e-versionamento.md) | Aceita | Não |
@@ -28,6 +28,7 @@ Como criar ou substituir uma ADR: [ADR 0001](0001-registrar-decisoes-em-adrs.md)
 | [0025: Query builder e SQL nas migrations](0025-query-builder-e-sql-em-migrations.md) | Substituída pela 0026 | – |
 | [0026: Acesso a dados com Cassandra](0026-acesso-a-dados-com-cassandra.md) | Aceita | Não |
 | [0027: Migrations com Flyway e Cassandra](0027-flyway-com-cassandra.md) | Aceita | Não |
+| [0028: Geração de UUIDv7 com ramsey/uuid](0028-geracao-de-uuidv7-com-ramsey.md) | Aceita | Não |
 | [0021: Uso e estabilidade do domínio](0021-estabilidade-do-dominio.md) | Aceita | Não |
 | [0022: Responsabilidade e reuso de casos de uso](0022-casos-de-uso.md) | Aceita | Não |
 | [0023: Prioridade de testes unitários e cobertura mínima](0023-cobertura-e-prioridade-de-testes.md) | Aceita | Sim |
