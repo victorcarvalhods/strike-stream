@@ -4,21 +4,19 @@ declare(strict_types=1);
 
 namespace HyperfTest\Cases\Unit\Domain;
 
-use App\Domain\Aggregate\Strike;
 use App\Domain\Exception\InvalidCoordinates;
-use App\Domain\ValueObject\Uuid;
-use DateTimeImmutable;
+use App\Domain\ValueObject\Coordinates;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
-final class StrikeTest extends TestCase
+final class CoordinatesTest extends TestCase
 {
     public function testCoordinatesOnTheLimitsAreAccepted(): void
     {
-        $strike = new Strike(new Uuid('0197a3e0-0000-7000-8000-000000000000'), -90.0, 180.0, new DateTimeImmutable());
+        $coordinates = new Coordinates(-90.0, 180.0);
 
-        self::assertSame(-90.0, $strike->latitude);
-        self::assertSame(180.0, $strike->longitude);
+        self::assertSame(-90.0, $coordinates->latitude);
+        self::assertSame(180.0, $coordinates->longitude);
     }
 
     #[TestWith([90.5, 0.0])]
@@ -29,6 +27,6 @@ final class StrikeTest extends TestCase
     {
         $this->expectException(InvalidCoordinates::class);
 
-        new Strike(new Uuid('0197a3e0-0000-7000-8000-000000000000'), $latitude, $longitude, new DateTimeImmutable());
+        new Coordinates($latitude, $longitude);
     }
 }
