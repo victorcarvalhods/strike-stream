@@ -26,9 +26,10 @@ Como criar ou substituir uma ADR: [ADR 0001](0001-registrar-decisoes-em-adrs.md)
 | [0020: Acesso a dados com query builder, sem models](0020-query-builder-sem-raw-sql.md) | Substituída pela 0025 | – |
 | [0024: Migrations com Flyway](0024-migrations-com-flyway.md) | Substituída pela 0027 | – |
 | [0025: Query builder e SQL nas migrations](0025-query-builder-e-sql-em-migrations.md) | Substituída pela 0026 | – |
-| [0026: Acesso a dados com Cassandra](0026-acesso-a-dados-com-cassandra.md) | Aceita | Não |
+| [0026: Acesso a dados com Cassandra](0026-acesso-a-dados-com-cassandra.md) | Aceita, consulta por data e região alterada pela 0031 | Não |
 | [0027: Migrations com Flyway e Cassandra](0027-flyway-com-cassandra.md) | Aceita | Não |
 | [0028: Geração de UUIDv7 com ramsey/uuid](0028-geracao-de-uuidv7-com-ramsey.md) | Aceita | Não |
+| [0031: Índices SAI para consultas de strikes](0031-indices-sai-para-consultas-de-strikes.md) | Aceita | Não |
 | [0021: Uso e estabilidade do domínio](0021-estabilidade-do-dominio.md) | Aceita | Não |
 | [0022: Responsabilidade e reuso de casos de uso](0022-casos-de-uso.md) | Aceita | Não |
 | [0023: Prioridade de testes unitários e cobertura mínima](0023-cobertura-e-prioridade-de-testes.md) | Aceita | Sim |
