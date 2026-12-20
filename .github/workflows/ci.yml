@@ -40,5 +40,11 @@ jobs:
           printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" >> .env
           docker compose build app
           docker compose run --rm --no-deps -T app composer install --no-interaction
+      - name: Migrations
+        run: docker compose run --rm -T flyway-test
       - name: Integration tests
         run: docker compose run --rm -T app composer test:integration
+      - name: Revert and reapply the last migration
+        run: |
+          docker compose run --rm -T -e CASSANDRA_KEYSPACE=strike_stream_test flyway-revert
+          docker compose run --rm -T flyway-test migrate

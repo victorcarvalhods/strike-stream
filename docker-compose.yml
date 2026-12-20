@@ -12,29 +12,104 @@ services:
       - ./:/opt/www
     ports:
       - "127.0.0.1:${APP_PORT:-9501}:9501"
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
     depends_on:
-      mysql:
-        condition: service_healthy
+      cassandra-init:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
 
-  mysql:
-    image: mysql:8.4
+  cassandra:
+    image: cassandra:5.0
     environment:
-      MYSQL_DATABASE: ${DB_DATABASE:-strike_stream}
-      MYSQL_USER: ${DB_USERNAME:-strike}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
-      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+      JVM_OPTS: "-Dcassandra.skip_wait_for_gossip_to_settle=0 -Dcassandra.ring_delay_ms=0"
     ports:
-      - "127.0.0.1:${DB_FORWARD_PORT:-3306}:3306"
+      - "127.0.0.1:${CASSANDRA_FORWARD_PORT:-9042}:9042"
     volumes:
-      - mysql-data:/var/lib/mysql
-      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+      - cassandra-data:/var/lib/cassandra
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD"]
-      interval: 5s
-      timeout: 5s
+      test: ["CMD-SHELL", "cqlsh -e 'SELECT release_version FROM system.local'"]
+      interval: 10s
+      timeout: 10s
       retries: 30
+      start_period: 30s
+
+  cassandra-init:
+    image: cassandra:5.0
+    command: ["cqlsh", "cassandra", "-f", "/init/keyspaces.cql"]
+    volumes:
+      - ./docker/cassandra/init:/init:ro
+    depends_on:
+      cassandra:
+        condition: service_healthy
+
+  flyway:
+    image: flyway/flyway:13.15.0-alpine
+    profiles: [tools]
+    command: migrate
+    environment:
+      FLYWAY_URL: cassandra://cassandra:9042/${CASSANDRA_KEYSPACE:-strike_stream}?localdatacenter=datacenter1
+      FLYWAY_DEFAULT_SCHEMA: ${CASSANDRA_KEYSPACE:-strike_stream}
+      FLYWAY_SQL_MIGRATION_SUFFIXES: .cql
+      FLYWAY_CLEAN_DISABLED: "true"
+      FLYWAY_VALIDATE_MIGRATION_NAMING: "true"
+    volumes:
+      - ./database/migrations:/flyway/sql:ro
+    depends_on:
+      cassandra-init:
+        condition: service_completed_successfully
+
+  flyway-revert:
+    image: cassandra:5.0
+    profiles: [tools]
+    command: ["bash", "/flyway/revert.sh"]
+    environment:
+      CASSANDRA_HOST: cassandra
+      CASSANDRA_PORT: 9042
+      CASSANDRA_KEYSPACE: ${CASSANDRA_KEYSPACE:-strike_stream}
+    volumes:
+      - ./docker/flyway/revert.sh:/flyway/revert.sh:ro
+      - ./database/reverts:/flyway/reverts:ro
+    depends_on:
+      cassandra-init:
+        condition: service_completed_successfully
+
+  flyway-reset:
+    image: flyway/flyway:13.15.0-alpine
+    profiles: [tools]
+    command: ["clean", "migrate"]
+    environment:
+      FLYWAY_URL: cassandra://cassandra:9042/${CASSANDRA_KEYSPACE:-strike_stream}?localdatacenter=datacenter1
+      FLYWAY_DEFAULT_SCHEMA: ${CASSANDRA_KEYSPACE:-strike_stream}
+      FLYWAY_SQL_MIGRATION_SUFFIXES: .cql
+      FLYWAY_CLEAN_DISABLED: "false"
+      FLYWAY_VALIDATE_MIGRATION_NAMING: "true"
+    volumes:
+      - ./database/migrations:/flyway/sql:ro
+    depends_on:
+      cassandra-init:
+        condition: service_completed_successfully
+
+  flyway-test:
+    image: flyway/flyway:13.15.0-alpine
+    profiles: [tools]
+    command: ["clean", "migrate"]
+    environment:
+      FLYWAY_URL: cassandra://cassandra:9042/strike_stream_test?localdatacenter=datacenter1
+      FLYWAY_DEFAULT_SCHEMA: strike_stream_test
+      FLYWAY_SQL_MIGRATION_SUFFIXES: .cql
+      FLYWAY_CLEAN_DISABLED: "false"
+      FLYWAY_VALIDATE_MIGRATION_NAMING: "true"
+    volumes:
+      - ./database/migrations:/flyway/sql:ro
+    depends_on:
+      cassandra-init:
+        condition: service_completed_successfully
 
   redis:
     image: redis:7-alpine
@@ -47,5 +122,5 @@ services:
       retries: 10
 
 volumes:
-  mysql-data:
+  cassandra-data:
   redis-data:

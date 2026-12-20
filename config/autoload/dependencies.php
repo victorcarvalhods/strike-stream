@@ -2,12 +2,21 @@
 
 declare(strict_types=1);
 
+use App\Domain\Gateway\UuidGeneratorInterface;
 use App\Domain\Repository\DatabaseRepositoryInterface;
+use App\Domain\Repository\StrikeRepositoryInterface;
 use App\Infrastructure\Logger\StdoutLogger;
-use App\Infrastructure\Persistence\DbDatabaseRepository;
+use App\Infrastructure\Persistence\CassandraClusterFactory;
+use App\Infrastructure\Persistence\CassandraDatabaseRepository;
+use App\Infrastructure\Persistence\CassandraStrikeRepository;
+use App\Infrastructure\Uuid\RamseyUuidGenerator;
+use Cassandra\Cluster;
 use Hyperf\Contract\StdoutLoggerInterface;
 
 return [
-    DatabaseRepositoryInterface::class => DbDatabaseRepository::class,
+    Cluster::class => CassandraClusterFactory::class,
+    DatabaseRepositoryInterface::class => CassandraDatabaseRepository::class,
+    StrikeRepositoryInterface::class => CassandraStrikeRepository::class,
     StdoutLoggerInterface::class => StdoutLogger::class,
+    UuidGeneratorInterface::class => RamseyUuidGenerator::class,
 ];

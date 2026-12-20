@@ -1,92 +1,87 @@
 ---
 name: persistencia-db
-description: Persistência no strike-stream com o query builder do Hyperf\DbConnection\Db, sem models e sem raw SQL. Use ao criar ou alterar repositórios em app/Infrastructure/Persistence, migrations, consultas, transações, colunas de UUID ou de data.
+description: Persistência no strike-stream com Cassandra, por CQL em app/Infrastructure/Persistence, valores por binding e migrations .cql do Flyway. Use ao criar ou alterar repositórios, consultas CQL, migrations, colunas uuid ou timestamp, ou o modelo de partições.
 ---
 
 # Persistência no strike-stream
 
-Motivos nas ADRs 0006 (UUIDv7), 0011 (transações), 0012 (UTC) e 0020 (query builder).
+Motivos nas ADRs 0005 (estado), 0006 (UUIDv7), 0012 (UTC), 0026 (Cassandra) e 0027 (Flyway).
 
 ## Regras
 
-- Use só o query builder do `Hyperf\DbConnection\Db`, recebido pelo construtor. Sem models.
-- **Raw SQL só com pedido explícito do usuário.** Inclui `select('...')`, `statement`, `unprepared`, `raw`, `selectRaw` e `whereRaw`, também em migrations. Se o query builder não atender, explique e pergunte.
-- O repositório devolve objetos do domínio, montados por `reconstitute()` da factory, ou arrays. Nunca `stdClass` ou `Collection`.
-- Diferenças entre tabela e domínio se resolvem no repositório, sem alterar o domínio.
+- O banco é Cassandra. O acesso é por `CassandraConnection::execute(string $cql, array $arguments = [])`, recebido pelo construtor do repositório.
+- CQL só em `app/Infrastructure/Persistence`. O CQL é fixo, e os valores vão por binding (`?`). Nunca concatene valor no texto da consulta.
+- Sem models e sem query builder do Hyperf.
+- **Uma página por consulta.** `execute()` lê só a primeira página do resultado. Consulta que pode passar de uma página exige nova ADR.
+- **Um aggregate por partição.** Não há transação entre partições. Uma linha é gravada de forma atômica.
+- **Modele a tabela pela consulta.** Consulta sem chave de partição, como `ALLOW FILTERING`, não existe no projeto. Cada consulta nova pede uma tabela própria.
+- O repositório devolve objetos do domínio, pelas factories, ou arrays. Nenhum tipo do driver (`Cassandra\Uuid`, `Cassandra\Timestamp`, `Cassandra\Rows`) sai da `Infrastructure`.
+
+## Tipos
+
+| Domínio | Cassandra | Conversão |
+|---|---|---|
+| id UUIDv7 (`Uuid`) | `uuid` | `new Cassandra\Uuid($id->value)`; leitura com `(string) $uuid` |
+| `DateTimeImmutable` | `timestamp` (milissegundos) | `new Cassandra\Timestamp((int) $d->format('U'), (int) $d->format('u'))` |
+| `float` | `double` | direto |
+
+O segundo argumento de `Cassandra\Timestamp` é em **microssegundos**. O banco guarda só milissegundos, então o restante é truncado.
 
 ## Repositório
 
 ```php
-final class DbStrikeRepository implements StrikeRepositoryInterface
+final class CassandraStrikeRepository implements StrikeRepositoryInterface
 {
-    public function __construct(
-        private readonly Db $db,
-        private readonly StrikeFactory $factory,
-    ) {
+    public function __construct(private readonly CassandraConnection $connection)
+    {
     }
 
     public function save(Strike $strike): void
     {
-        $this->db->table('strikes')->updateOrInsert(
-            ['id' => hex2bin(str_replace('-', '', $strike->id))],
+        $this->connection->execute(
+            'INSERT INTO strikes (id, latitude, longitude, occurred_at) VALUES (?, ?, ?, ?)',
             [
-                'latitude' => $strike->latitude,
-                'longitude' => $strike->longitude,
-                'occurred_at' => $strike->occurredAt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s.u'),
+                new Uuid($strike->id->value),
+                $strike->latitude,
+                $strike->longitude,
+                new Timestamp((int) $strike->occurredAt->format('U'), (int) $strike->occurredAt->format('u')),
             ],
-        );
-    }
-
-    public function find(string $id): ?Strike
-    {
-        $row = $this->db->table('strikes')->where('id', hex2bin(str_replace('-', '', $id)))->first();
-
-        if ($row === null) {
-            return null;
-        }
-
-        return $this->factory->reconstitute(
-            implode('-', sscanf(bin2hex($row->id), '%8s%4s%4s%4s%12s')),
-            (float) $row->latitude,
-            (float) $row->longitude,
-            new DateTimeImmutable($row->occurred_at, new DateTimeZone('UTC')),
         );
     }
 }
 ```
 
-Registre em `config/autoload/dependencies.php`.
-
-## Transações
-
-- Só são necessárias quando o aggregate ocupa mais de uma tabela: `$this->db->transaction(function () use ($strike): void { ... })`.
-- Ficam no repositório, uma por aggregate, nunca no caso de uso.
-- Dentro delas não há HTTP, eventos nem novas corrotinas: a conexão pertence à corrotina, e uma filha gravaria fora da transação.
+Registre o repositório em `config/autoload/dependencies.php`.
 
 ## Migrations
 
+Migrations são CQL, em `database/migrations/`, com nome `V<data-hora UTC>__<descrição>.cql`. A reversão fica em `database/reverts/`, com o mesmo nome trocando `V` por `U`.
+
+```sql
+CREATE TABLE strikes (
+    id uuid PRIMARY KEY,
+    latitude double,
+    longitude double,
+    occurred_at timestamp
+);
+```
+
+```sql
+DROP TABLE strikes;
+```
+
 ```bash
-docker compose exec app php bin/hyperf.php gen:migration create_strikes_table
-docker compose exec app php bin/hyperf.php migrate
+docker compose run --rm flyway migrate
+docker compose run --rm flyway-revert
+docker compose run --rm flyway-reset
+docker compose run --rm flyway-test
 ```
 
-```php
-Schema::create('strikes', function (Blueprint $table) {
-    $table->char('id', 16)->charset('binary')->primary();
-    $table->decimal('latitude', 9, 6);
-    $table->decimal('longitude', 9, 6);
-    $table->dateTime('occurred_at', 6)->index();
-});
-```
-
-- **UUID:** `char('id', 16)->charset('binary')` vira `BINARY(16)` no MySQL. Não use `binary()`, que cria `BLOB`, nem `uuid()`, que cria `CHAR(36)`.
-- **Datas:** `dateTime('coluna', 6)`, sempre em UTC.
-- Tabelas e colunas em inglês, `snake_case`, com tabelas no plural.
-- Unicidade e existência são garantidas por constraint.
-- Remova os comentários gerados pelo `gen:migration`.
-- Não edite uma migration já aplicada em ambiente compartilhado: crie outra.
+- Uma alteração de esquema por arquivo. Migration aplicada em ambiente compartilhado não é editada: crie outra.
+- Não use `gen:migration` nem `bin/hyperf.php migrate`. Veja a [ADR 0027](../../../docs/adr/0027-flyway-com-cassandra.md).
+- Os keyspaces `strike_stream` e `strike_stream_test` são criados pelo serviço `cassandra-init`. Não os crie em migration.
 
 ## Testes
 
-- **Unitário**, em `test/Cases/Unit/Infrastructure`, com `Db` simulado por Mockery: conversão dos dados e tratamento de falhas. Conta para os 80% de cobertura (ADR 0023).
-- **Integração**, em `test/Cases/Integration`, com o banco `strike_stream_test`: prova que cada consulta funciona. Não repita o que o unitário já cobre.
+- **Unitário**, em `test/Cases/Unit/Infrastructure`: simule `CassandraConnection` com Mockery e verifique o CQL, os tipos dos valores (`Uuid`, `Timestamp`) e o tratamento de falhas. O driver não pode ser simulado: `Session`, `FutureRows` e `Rows` devolvem tipos `final`.
+- **Integração**, em `test/Cases/Integration`: leia a linha de volta com `CassandraConnection` e confira os valores, incluindo os milissegundos. Use o keyspace `strike_stream_test`.

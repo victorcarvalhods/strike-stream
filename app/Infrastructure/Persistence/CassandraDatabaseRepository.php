@@ -5,19 +5,18 @@ declare(strict_types=1);
 namespace App\Infrastructure\Persistence;
 
 use App\Domain\Repository\DatabaseRepositoryInterface;
-use Hyperf\DbConnection\Db;
 use Throwable;
 
-final class DbDatabaseRepository implements DatabaseRepositoryInterface
+final class CassandraDatabaseRepository implements DatabaseRepositoryInterface
 {
-    public function __construct(private readonly Db $db)
+    public function __construct(private readonly CassandraConnection $connection)
     {
     }
 
     public function isAvailable(): bool
     {
         try {
-            $this->db->select('SELECT 1');
+            $this->connection->execute('SELECT release_version FROM system.local');
 
             return true;
         } catch (Throwable) {
