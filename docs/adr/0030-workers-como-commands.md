@@ -1,6 +1,6 @@
 # ADR 0030: Workers como commands e pools do Redis
 
-- **Status:** Aceita
+- **Status:** Aceita, confirmação alterada pela [0032](0032-excluir-mensagens-gravadas-com-xackdel.md)
 - **Data:** 2026-12-20
 
 Substitui parcialmente a [ADR 0029](0029-fila-de-raios-com-redis-streams.md): os workers deixam de ser processos do Hyperf e a leitura da fila sai da `Infrastructure`.

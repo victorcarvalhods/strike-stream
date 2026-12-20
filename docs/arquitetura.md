@@ -10,7 +10,7 @@ As regras de código estão no [CLAUDE.md](../CLAUDE.md) e na skill [arquitetura
 flowchart LR
     B[(Blitzortung<br/>WebSocket)] -->|frames LZW| C[capture<br/>strikes:capture]
     C -->|XADD| R[(Redis Stream<br/>lightning-events)]
-    R -->|XREADGROUP / XACK| S[store<br/>strikes:store]
+    R -->|XREADGROUP / XACKDEL| S[store<br/>strikes:store]
     S -->|INSERT| K[(Cassandra<br/>strikes)]
     A[app<br/>HTTP :9501] -->|SELECT system.local| K
 ```
@@ -96,12 +96,12 @@ sequenceDiagram
         Cmd->>F: reconstitute(campos da mensagem)
         Cmd->>UC: execute(Strike)
         UC->>DB: save(Strike)
-        Cmd->>R: XACK
+        Cmd->>R: XACKDEL (confirma e apaga)
     end
 ```
 
-- A mensagem só é confirmada depois de gravada. Se o command cair no meio, a mensagem continua pendente e é lida de novo quando ele voltar: a entrega é **ao menos uma vez**. A tabela usa o `id` como chave, então gravar duas vezes não duplica linha.
-- Uma mensagem que não pode ser remontada (JSON inválido, campo faltando, coordenada inválida ou entrada já removida pelo `MAXLEN`) é registrada em log como `warning` e confirmada, para não travar a fila.
+- A mensagem só é confirmada e apagada do stream depois de gravada, com `XACKDEL` ([ADR 0032](adr/0032-excluir-mensagens-gravadas-com-xackdel.md)). Se o command cair no meio, a mensagem continua pendente e é lida de novo quando ele voltar: a entrega é **ao menos uma vez**. A tabela usa o `id` como chave, então gravar duas vezes não duplica linha.
+- Uma mensagem que não pode ser remontada (JSON inválido, campo faltando, coordenada inválida ou entrada já removida pelo `MAXLEN`) é registrada em log como `warning`, confirmada e apagada, para não travar a fila.
 - Uma falha ao gravar no Cassandra derruba o command. O Docker o reinicia (`restart: unless-stopped`), e a mensagem volta como pendente.
 
 ## Fluxo HTTP
@@ -128,7 +128,7 @@ As rotas novas ficam em `config/routes.php`, sob `/v1`.
 |---|---|
 | Cassandra fora do ar | A captura continua. O `store` cai e reinicia em ciclo até o banco voltar. Os raios esperam no stream. |
 | Redis fora do ar | O `capture` cai e reinicia em ciclo. Os raios do período se perdem, exceto os dos últimos minutos, que o feed reenvia na reconexão. |
-| `store` parado por muito tempo | O stream guarda cerca de 100 mil raios. Além disso, os mais antigos são descartados, mesmo sem confirmação. |
+| `store` parado por muito tempo | O stream guarda até cerca de 100 mil raios ainda não gravados. Além disso, os mais antigos são descartados. |
 | Reinício do `capture` | A deduplicação fica na memória. O feed reenvia o histórico recente, e esses raios ganham `id` novos, gerando linhas repetidas no Cassandra. Por isso a captura roda em uma única instância. |
 | Queda do Redis sem AOF | A persistência do Redis não está configurada. Raios gravados depois do último snapshot podem se perder. |
 
