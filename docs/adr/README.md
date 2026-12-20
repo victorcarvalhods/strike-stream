@@ -29,6 +29,8 @@ Como criar ou substituir uma ADR: [ADR 0001](0001-registrar-decisoes-em-adrs.md)
 | [0026: Acesso a dados com Cassandra](0026-acesso-a-dados-com-cassandra.md) | Aceita, consulta por data e região alterada pela 0031 | Não |
 | [0027: Migrations com Flyway e Cassandra](0027-flyway-com-cassandra.md) | Aceita | Não |
 | [0028: Geração de UUIDv7 com ramsey/uuid](0028-geracao-de-uuidv7-com-ramsey.md) | Aceita | Não |
+| [0029: Fila de raios com Redis Streams](0029-fila-de-raios-com-redis-streams.md) | Parcialmente substituída pela 0030 | Sim |
+| [0030: Workers como commands e pools do Redis](0030-workers-como-commands.md) | Aceita | Sim |
 | [0031: Índices SAI para consultas de strikes](0031-indices-sai-para-consultas-de-strikes.md) | Aceita | Não |
 | [0021: Uso e estabilidade do domínio](0021-estabilidade-do-dominio.md) | Aceita | Não |
 | [0022: Responsabilidade e reuso de casos de uso](0022-casos-de-uso.md) | Aceita | Não |

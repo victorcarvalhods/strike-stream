@@ -1,0 +1,197 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+GID="$(id -g)"
+export UID GID
+
+usage() {
+    cat <<'EOF'
+Uso: ./hf <comando> [argumentos]
+
+Ambiente
+  setup               prepara o projeto: .env, imagem e dependências do Composer
+  up                  sobe tudo (app, captura, armazenamento, Cassandra, Redis) e aplica as migrations
+  down                para os containers e mantém os dados
+  clean               para os containers e apaga os volumes (pede confirmação)
+  web                 sobe a interface web do Cassandra, somente leitura (não vem no up)
+  status              lista os serviços
+  logs [serviço]      acompanha os logs de todos os serviços, ou só do indicado
+  restart [serviço]   reinicia todos os serviços, ou só o indicado
+
+Banco
+  migrate             aplica as migrations (Flyway)
+  migrate info        mostra o estado das migrations
+  migrate validate    valida as migrations aplicadas
+  migrate repair      corrige o histórico do Flyway
+  migrate revert      desfaz a última migration (desenvolvimento)
+  migrate reset       apaga o keyspace de desenvolvimento e reaplica tudo (pede confirmação)
+
+Qualidade
+  test                roda os testes unitários e de integração
+  test:unit           roda só os testes unitários, sem banco
+  test:integration    roda os testes de integração, com Cassandra e Redis
+  cs-fix              formata o código
+  analyse             roda o PHPStan
+  check               cs-fix, analyse e test, nessa ordem
+
+Ferramentas
+  composer <args>     roda o Composer no container app
+  php <args>          roda o PHP no container app, por exemplo: ./hf php bin/hyperf.php list
+  shell               abre um shell no container app
+EOF
+}
+
+die() {
+    echo "$*" >&2
+    exit 1
+}
+
+dc() {
+    docker compose "$@"
+}
+
+dc_all() {
+    docker compose --profile tools "$@"
+}
+
+app() {
+    local tty=()
+    [ -t 0 ] || tty=(-T)
+
+    if [ -n "$(dc ps --status running -q app)" ]; then
+        dc exec ${tty[@]+"${tty[@]}"} app "$@"
+    else
+        dc run --rm --no-deps ${tty[@]+"${tty[@]}"} app "$@"
+    fi
+}
+
+confirm() {
+    local answer
+    read -r -p "$1 Continuar? [s/N] " answer || true
+    [[ "$answer" =~ ^[sS]$ ]] || die "Cancelado."
+}
+
+env_port() {
+    local port
+    port="$(sed -n "s/^$1=//p" .env | tail -n 1)"
+    echo "${port:-$2}"
+}
+
+ensure_env() {
+    if [ ! -f .env ]; then
+        cp .env.example .env
+        echo "Criado .env a partir de .env.example."
+    fi
+}
+
+prepare() {
+    ensure_env
+    dc build app
+    if [ ! -f vendor/autoload.php ]; then
+        echo "Instalando dependências do Composer..."
+        app composer install --no-interaction
+    fi
+}
+
+wait_healthy() {
+    local service="$1" id status
+    id="$(dc ps -q "$service")"
+
+    for _ in $(seq 1 90); do
+        status="$(docker inspect -f '{{.State.Health.Status}}' "$id" 2>/dev/null || echo starting)"
+        [ "$status" = healthy ] && return 0
+        sleep 2
+    done
+
+    die "$service não ficou saudável a tempo. Veja: ./hf logs $service"
+}
+
+cmd_setup() {
+    prepare
+    echo "Pronto. Use ./hf up para subir o projeto."
+}
+
+cmd_up() {
+    prepare
+    dc up -d
+    wait_healthy cassandra
+    dc run --rm flyway migrate
+    echo "Projeto no ar. Health: http://localhost:$(env_port APP_PORT 9501)/health"
+}
+
+cmd_web() {
+    dc up -d cassandra-web
+    echo "Interface do Cassandra (somente leitura): http://localhost:$(env_port CASSANDRA_WEB_PORT 3000)"
+}
+
+cmd_clean() {
+    confirm "Remove os containers e os volumes: dados do Cassandra e do Redis."
+    dc_all down -v
+}
+
+cmd_migrate() {
+    case "${1:-migrate}" in
+        migrate) dc run --rm flyway migrate ;;
+        info | validate | repair) dc run --rm flyway "$1" ;;
+        revert) dc run --rm flyway-revert ;;
+        reset)
+            confirm "Apaga o keyspace de desenvolvimento e todos os dados dele."
+            dc run --rm flyway-reset
+            ;;
+        *) die "migrate aceita: info, validate, repair, revert, reset." ;;
+    esac
+}
+
+cmd_test_unit() {
+    app composer test:unit
+}
+
+cmd_test_integration() {
+    dc up -d --wait cassandra redis
+    dc run --rm flyway-test
+    app composer test:integration
+}
+
+cmd_shell() {
+    if [ -n "$(dc ps --status running -q app)" ]; then
+        dc exec app sh
+    else
+        dc run --rm --no-deps app sh
+    fi
+}
+
+cmd="${1:-help}"
+[ "$#" -gt 0 ] && shift
+
+case "$cmd" in
+    setup) cmd_setup ;;
+    up) cmd_up ;;
+    down) dc_all down ;;
+    clean) cmd_clean ;;
+    web) cmd_web ;;
+    status) dc_all ps ;;
+    logs) dc_all logs -f --tail=200 "$@" ;;
+    restart) dc_all restart "$@" ;;
+    migrate) cmd_migrate "$@" ;;
+    test) cmd_test_unit && cmd_test_integration ;;
+    test:unit) cmd_test_unit ;;
+    test:integration) cmd_test_integration ;;
+    cs-fix) app composer cs-fix ;;
+    analyse) app composer analyse ;;
+    check)
+        app composer cs-fix
+        app composer analyse
+        cmd_test_unit
+        cmd_test_integration
+        ;;
+    composer) app composer "$@" ;;
+    php) app php "$@" ;;
+    shell) cmd_shell ;;
+    help | -h | --help) usage ;;
+    *)
+        usage >&2
+        die "Comando desconhecido: $cmd"
+        ;;
+esac
