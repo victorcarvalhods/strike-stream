@@ -6,7 +6,7 @@ Guia para preparar o ambiente, rodar os testes e contribuir. Tudo roda em Docker
 
 - Docker com o plugin Compose v2.
 - Bash, para o script `./hf`.
-- Portas livres em `127.0.0.1`: 9501 (API) e 9042 (Cassandra). A 3000 e a 5540 também, se for usar a interface web do Cassandra e o Redis Insight.
+- Portas livres em `127.0.0.1`: 9501 (API), 9042 (Cassandra), 3000 (interface web do Cassandra) e 5540 (Redis Insight).
 
 ## Primeira vez
 
@@ -43,11 +43,11 @@ Alterações em `app/` e `config/` reiniciam o servidor HTTP automaticamente. Os
 | Comando | O que faz |
 |---|---|
 | `./hf setup` | Prepara `.env`, imagem e dependências |
-| `./hf up` | Sobe app, captura, armazenamento, Cassandra e Redis, e aplica as migrations |
+| `./hf up` | Sobe app, captura, armazenamento, Cassandra, Redis, cassandra-web e Redis Insight, e aplica as migrations |
 | `./hf down` | Para os containers e mantém os dados |
 | `./hf clean` | Para os containers e apaga os volumes do Cassandra e do Redis (pede confirmação) |
-| `./hf web` | Sobe a interface web do Cassandra, somente leitura |
-| `./hf insight` | Sobe o Redis Insight, para ver a fila no Redis |
+| `./hf web` | Sobe só a interface web do Cassandra, somente leitura |
+| `./hf insight` | Sobe só o Redis Insight, para ver a fila no Redis |
 | `./hf status` | Lista os serviços |
 | `./hf logs [serviço]` | Acompanha os logs |
 | `./hf restart [serviço]` | Reinicia os serviços |

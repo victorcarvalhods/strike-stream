@@ -12,8 +12,8 @@ Como acompanhar os serviços, inspecionar a fila e os dados, e o que fazer quand
 | `cassandra` | `./hf up` | manual | `127.0.0.1:9042` |
 | `redis` | `./hf up` | manual | – |
 | `cassandra-init` | `./hf up`, roda uma vez | – | – |
-| `cassandra-web` | `./hf web` | manual | `127.0.0.1:3000` |
-| `redisinsight` | `./hf insight` | manual | `127.0.0.1:5540` |
+| `cassandra-web` | `./hf up` ou `./hf web` | manual | `127.0.0.1:3000` |
+| `redisinsight` | `./hf up` ou `./hf insight` | manual | `127.0.0.1:5540` |
 | `flyway`, `flyway-revert`, `flyway-reset`, `flyway-test` | `./hf migrate ...` | – | – |
 
 `capture` e `store` dependem do `cassandra-init` ter terminado e do Redis estar saudável.

@@ -23,7 +23,7 @@ Tudo roda em Docker: não é preciso ter PHP, Composer, Cassandra ou Redis na m�
 ./hf up
 ```
 
-O `setup` cria o `.env`, constrói a imagem e instala as dependências. O `up` sobe a API, os dois workers, o Cassandra e o Redis, e aplica as migrations.
+O `setup` cria o `.env`, constrói a imagem e instala as dependências. O `up` sobe a API, os dois workers, o Cassandra, o Redis e as interfaces web dos dois bancos, e aplica as migrations.
 
 Confira em http://localhost:9501/health. Em alguns segundos os raios começam a chegar:
 
@@ -46,8 +46,8 @@ Para os demais comandos, rode `./hf help`.
 | `./hf migrate` | Aplica as migrations do Flyway |
 | `./hf test` | Testes unitários e de integração |
 | `./hf check` | Formatação, PHPStan e testes, antes de um pull request |
-| `./hf web` | Interface web do Cassandra, somente leitura e só para uso local |
-| `./hf insight` | Redis Insight, para ver a fila no Redis, só para uso local |
+| `./hf web` | Sobe só a interface web do Cassandra, somente leitura |
+| `./hf insight` | Sobe só o Redis Insight, para ver a fila no Redis |
 
 ## Documentação
 
