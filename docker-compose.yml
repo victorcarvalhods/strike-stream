@@ -36,6 +36,71 @@ services:
       timeout: 5s
       retries: 30
 
+  flyway:
+    image: flyway/flyway:13.15.0-alpine
+    profiles: [tools]
+    command: migrate
+    environment:
+      FLYWAY_URL: jdbc:mysql://mysql:3306/${DB_DATABASE:-strike_stream}?allowPublicKeyRetrieval=true&useSSL=false
+      FLYWAY_USER: ${DB_USERNAME:-strike}
+      FLYWAY_PASSWORD: ${DB_PASSWORD:-secret}
+      FLYWAY_CLEAN_DISABLED: "true"
+      FLYWAY_VALIDATE_MIGRATION_NAMING: "true"
+    volumes:
+      - ./database/migrations:/flyway/sql:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  flyway-revert:
+    image: mysql:8.4
+    profiles: [tools]
+    command: ["sh", "/flyway/revert.sh"]
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-strike_stream}
+      DB_USERNAME: ${DB_USERNAME:-strike}
+      DB_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - ./docker/flyway/revert.sh:/flyway/revert.sh:ro
+      - ./database/reverts:/flyway/reverts:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  flyway-reset:
+    image: flyway/flyway:13.15.0-alpine
+    profiles: [tools]
+    command: ["clean", "migrate"]
+    environment:
+      FLYWAY_URL: jdbc:mysql://mysql:3306/${DB_DATABASE:-strike_stream}?allowPublicKeyRetrieval=true&useSSL=false
+      FLYWAY_USER: ${DB_USERNAME:-strike}
+      FLYWAY_PASSWORD: ${DB_PASSWORD:-secret}
+      FLYWAY_CLEAN_DISABLED: "false"
+      FLYWAY_VALIDATE_MIGRATION_NAMING: "true"
+    volumes:
+      - ./database/migrations:/flyway/sql:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  flyway-test:
+    image: flyway/flyway:13.15.0-alpine
+    profiles: [tools]
+    command: ["clean", "migrate"]
+    environment:
+      FLYWAY_URL: jdbc:mysql://mysql:3306/strike_stream_test?allowPublicKeyRetrieval=true&useSSL=false
+      FLYWAY_USER: ${DB_USERNAME:-strike}
+      FLYWAY_PASSWORD: ${DB_PASSWORD:-secret}
+      FLYWAY_CLEAN_DISABLED: "false"
+      FLYWAY_VALIDATE_MIGRATION_NAMING: "true"
+    volumes:
+      - ./database/migrations:/flyway/sql:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+
   redis:
     image: redis:7-alpine
     volumes:
