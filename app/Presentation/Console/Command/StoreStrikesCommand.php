@@ -10,14 +10,19 @@ use App\Domain\Factory\StrikeFactory;
 use DateTimeImmutable;
 use Hyperf\Command\Command;
 use Hyperf\Contract\ConfigInterface;
+use Hyperf\Logger\LoggerFactory;
 use Hyperf\Redis\Redis;
 use Hyperf\Redis\RedisFactory;
+use Psr\Log\LoggerInterface;
+use Throwable;
 
 final class StoreStrikesCommand extends Command
 {
     protected ?string $name = 'strikes:store';
 
     private readonly Redis $redis;
+
+    private readonly LoggerInterface $logger;
 
     private readonly string $stream;
 
@@ -32,12 +37,14 @@ final class StoreStrikesCommand extends Command
     public function __construct(
         RedisFactory $redisFactory,
         ConfigInterface $config,
+        LoggerFactory $loggerFactory,
         private readonly StrikeFactory $strikes,
         private readonly StoreStrike $storeStrike,
     ) {
         parent::__construct();
 
         $this->redis = $redisFactory->get($config->get('strike_queue.pool'));
+        $this->logger = $loggerFactory->get('strikes');
         $this->stream = $config->get('strike_queue.stream');
         $this->group = $config->get('strike_queue.group');
         $this->consumer = $config->get('strike_queue.consumer');
@@ -67,20 +74,33 @@ final class StoreStrikesCommand extends Command
             }
 
             foreach ($messages as $id => $fields) {
-                $this->storeStrike->execute($this->deserialize(json_decode($fields['strike'], true)));
+                $strike = $this->rebuild($fields);
+
+                if ($strike !== null) {
+                    $this->storeStrike->execute($strike);
+                }
+
                 $this->redis->xAck($this->stream, $this->group, [$id]);
             }
         }
     }
 
-    private function deserialize(array $data): Strike
+    private function rebuild(mixed $fields): ?Strike
     {
-        return $this->strikes->reconstitute(
-            $data['id'],
-            $data['latitude'],
-            $data['longitude'],
-            new DateTimeImmutable($data['occurred_at']),
-            $data['detections'],
-        );
+        try {
+            $data = json_decode($fields['strike'] ?? '', true, flags: JSON_THROW_ON_ERROR);
+
+            return $this->strikes->reconstitute(
+                $data['id'],
+                $data['latitude'],
+                $data['longitude'],
+                new DateTimeImmutable($data['occurred_at']),
+                $data['detections'],
+            );
+        } catch (Throwable $error) {
+            $this->logger->warning('Discarded a queued strike that cannot be rebuilt', ['error' => $error->getMessage()]);
+
+            return null;
+        }
     }
 }

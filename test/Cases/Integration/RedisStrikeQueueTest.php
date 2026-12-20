@@ -13,6 +13,7 @@ use App\Presentation\Console\Command\StoreStrikesCommand;
 use DateTimeImmutable;
 use Hyperf\Context\ApplicationContext;
 use Hyperf\Contract\ConfigInterface;
+use Hyperf\Logger\LoggerFactory;
 use Hyperf\Redis\Redis;
 use Hyperf\Redis\RedisFactory;
 use HyperfTest\Support\StopLoop;
@@ -79,6 +80,7 @@ final class RedisStrikeQueueTest extends TestCase
         $command = new StoreStrikesCommand(
             $container->get(RedisFactory::class),
             $container->get(ConfigInterface::class),
+            $container->get(LoggerFactory::class),
             $container->get(StrikeFactory::class),
             new StoreStrike($repository),
         );

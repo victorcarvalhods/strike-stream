@@ -13,12 +13,14 @@ use App\Domain\Repository\StrikeRepositoryInterface;
 use App\Presentation\Console\Command\StoreStrikesCommand;
 use DateTimeImmutable;
 use Hyperf\Config\Config;
+use Hyperf\Logger\LoggerFactory;
 use Hyperf\Redis\Redis;
 use Hyperf\Redis\RedisFactory;
 use Hyperf\Redis\RedisProxy;
 use HyperfTest\Support\StopLoop;
 use Mockery;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use RuntimeException;
 
 final class StoreStrikesCommandTest extends TestCase
@@ -67,6 +69,28 @@ final class StoreStrikesCommandTest extends TestCase
         self::assertEquals([$this->reconstituted(self::FIRST)], $repository->saved);
     }
 
+    public function testMessagesThatCannotBeRebuiltAreAcknowledgedAndSkipped(): void
+    {
+        $events = [];
+        $repository = $this->repository($events);
+
+        $this->consume($this->redis($events, [[
+            '1-0' => ['strike' => 'not json'],
+            '2-0' => $this->fields(self::FIRST, latitude: 91.0),
+            '3-0' => $this->fields(self::SECOND),
+        ], []]), $repository);
+
+        self::assertSame([
+            'read 0',
+            'ack 1-0',
+            'ack 2-0',
+            'save ' . self::SECOND,
+            'ack 3-0',
+            'read 0',
+            'read >',
+        ], $events);
+    }
+
     public function testMessageIsNotAcknowledgedWhenStoringFails(): void
     {
         $redis = $this->reads([['1-0' => $this->fields(self::FIRST)]]);
@@ -96,6 +120,9 @@ final class StoreStrikesCommandTest extends TestCase
         $factory = Mockery::mock(RedisFactory::class);
         $factory->shouldReceive('get')->with('queue')->andReturn($redis);
 
+        $loggerFactory = Mockery::mock(LoggerFactory::class);
+        $loggerFactory->shouldReceive('get')->andReturn(new NullLogger());
+
         return new StoreStrikesCommand(
             $factory,
             new Config(['strike_queue' => [
@@ -106,6 +133,7 @@ final class StoreStrikesCommandTest extends TestCase
                 'batch_size' => 100,
                 'block_milliseconds' => 5000,
             ]]),
+            $loggerFactory,
             $this->strikeFactory(),
             new StoreStrike($repository),
         );
@@ -163,11 +191,11 @@ final class StoreStrikesCommandTest extends TestCase
         };
     }
 
-    private function fields(string $id): array
+    private function fields(string $id, float $latitude = -23.55): array
     {
         return ['strike' => json_encode([
             'id' => $id,
-            'latitude' => -23.55,
+            'latitude' => $latitude,
             'longitude' => -46.63,
             'occurred_at' => '2026-12-20T14:13:51.222000+00:00',
             'detections' => [['station_id' => 12, 'latitude' => -23.5, 'longitude' => -46.6, 'time_offset_ns' => 1500]],
