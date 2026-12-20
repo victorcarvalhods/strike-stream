@@ -157,6 +157,21 @@ final class BlitzortungStrikeFeedTest extends TestCase
         self::assertSame([], $strikes);
     }
 
+    public function testSwitchesHostWhenReceiveFailsBeforeTheSliceEnds(): void
+    {
+        $first = Mockery::mock(Client::class);
+        $first->shouldReceive('push')->with(self::SUBSCRIBE)->once()->andReturn(true);
+        $first->shouldReceive('recv')->once()->andReturn(false);
+        $first->shouldReceive('close')->andReturn(true);
+
+        $strikes = $this->collect($this->feed($this->clients([
+            self::FIRST_HOST => $first,
+            self::SECOND_HOST => $this->client([self::LATER_STRIKE]),
+        ]))->strikes());
+
+        self::assertCount(1, $strikes);
+    }
+
     private function collect(iterable $strikes): array
     {
         $collected = [];

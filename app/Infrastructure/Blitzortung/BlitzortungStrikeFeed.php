@@ -110,7 +110,12 @@ final class BlitzortungStrikeFeed implements StrikeFeedInterface
                 return 'no strike received';
             }
 
+            $receiveStartedAt = microtime(true);
             $frame = $client->recv(self::RECEIVE_SLICE_SECONDS);
+
+            if ($frame === false && microtime(true) - $receiveStartedAt < self::RECEIVE_SLICE_SECONDS / 2) {
+                return 'receive failed';
+            }
 
             if ($frame instanceof CloseFrame || $frame === '') {
                 return 'connection closed';
