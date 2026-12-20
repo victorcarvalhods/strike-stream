@@ -29,7 +29,9 @@ RUN addgroup -g ${GID} application \
 
 ENV APP_ENV=dev SCAN_CACHEABLE=(false) COMPOSER_HOME=/tmp/composer
 
-RUN chmod +x /usr/local/bin/composer
+RUN chmod +x /usr/local/bin/composer \
+    && apk add --no-cache php84-pecl-pcov \
+    && echo "pcov.enabled=0" >> /etc/php84/conf.d/99_overrides.ini
 
 USER application
 

@@ -64,7 +64,15 @@
         "post-autoload-dump": [
             "rm -rf runtime/container"
         ],
-        "test": "DB_DATABASE=strike_stream_test REDIS_DB=1 APP_ENV=testing co-phpunit --prepend test/bootstrap.php --colors=always",
+        "test": [
+            "@test:unit",
+            "@test:integration"
+        ],
+        "test:unit": [
+            "@php -d pcov.enabled=1 vendor/bin/phpunit --bootstrap vendor/autoload.php --testsuite Unit --coverage-text --coverage-clover runtime/coverage.xml",
+            "@php test/check-coverage.php"
+        ],
+        "test:integration": "DB_DATABASE=strike_stream_test REDIS_DB=1 APP_ENV=testing co-phpunit --prepend test/bootstrap.php --colors=always --testsuite Integration",
         "cs-fix": "php-cs-fixer fix $1",
         "analyse": "phpstan analyse --memory-limit 300M",
         "start": [
