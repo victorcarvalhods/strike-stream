@@ -1,26 +1,40 @@
 name: strike-stream
 
+x-app: &app
+  build:
+    context: .
+    target: dev
+    args:
+      UID: ${UID:-1000}
+      GID: ${GID:-1000}
+  image: strike-stream-app
+  volumes:
+    - ./:/opt/www
+  ulimits:
+    nofile:
+      soft: 65535
+      hard: 65535
+  depends_on:
+    cassandra-init:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+
 services:
   app:
-    build:
-      context: .
-      target: dev
-      args:
-        UID: ${UID:-1000}
-        GID: ${GID:-1000}
-    volumes:
-      - ./:/opt/www
+    <<: *app
     ports:
       - "127.0.0.1:${APP_PORT:-9501}:9501"
-    ulimits:
-      nofile:
-        soft: 65535
-        hard: 65535
-    depends_on:
-      cassandra-init:
-        condition: service_completed_successfully
-      redis:
-        condition: service_healthy
+
+  capture:
+    <<: *app
+    command: ["php", "bin/hyperf.php", "strikes:capture"]
+    restart: unless-stopped
+
+  store:
+    <<: *app
+    command: ["php", "bin/hyperf.php", "strikes:store"]
+    restart: unless-stopped
 
   cassandra:
     image: cassandra:5.0
