@@ -37,6 +37,13 @@ USER application
 
 CMD ["sh", "-c", "[ -f vendor/autoload.php ] || composer install; exec php bin/hyperf.php server:watch"]
 
+# Migrations: só o Flyway e os arquivos de database/migrations, executados antes do deploy.
+FROM flyway/flyway:13.15.0-alpine AS migrations
+
+ENV FLYWAY_CLEAN_DISABLED=true FLYWAY_VALIDATE_MIGRATION_NAMING=true
+COPY database/migrations /flyway/sql
+CMD ["migrate"]
+
 # Produção: imagem autocontida, sem dependências de desenvolvimento.
 FROM base AS prod
 
