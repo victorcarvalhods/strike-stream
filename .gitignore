@@ -14,3 +14,6 @@ vendor/
 .vscode/
 /phpstan.neon
 /phpunit.xml
+
+# Log do driver C++ do Cassandra, escrito no diretório de trabalho
+cassandra.log
