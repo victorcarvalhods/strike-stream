@@ -14,11 +14,11 @@ final class ErrorResponse
     {
     }
 
-    public function make(int $status, string $code, string $message, array $details = []): PsrResponse
+    public function make(int $status, string $code, string $message): PsrResponse
     {
         return $this->response->json([
             'data' => null,
-            'error' => ['code' => $code, 'message' => $message, 'details' => (object) $details],
+            'error' => ['code' => $code, 'message' => $message, 'details' => new stdClass()],
             'meta' => new stdClass(),
         ])->withStatus($status);
     }
