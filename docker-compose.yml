@@ -125,6 +125,22 @@ services:
       cassandra-init:
         condition: service_completed_successfully
 
+  cassandra-web:
+    image: ipushc/cassandra-web:v1.1.6
+    profiles: [tools]
+    environment:
+      HOST_PORT: ":8083"
+      READ_ONLY: "true"
+      CASSANDRA_HOST: cassandra
+      CASSANDRA_PORT: 9042
+      CASSANDRA_USERNAME: ${CASSANDRA_USERNAME:-}
+      CASSANDRA_PASSWORD: ${CASSANDRA_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${CASSANDRA_WEB_PORT:-3000}:8083"
+    depends_on:
+      cassandra:
+        condition: service_healthy
+
   redis:
     image: redis:7-alpine
     volumes:
