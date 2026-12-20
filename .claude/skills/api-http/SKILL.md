@@ -38,11 +38,11 @@ Router::addGroup('/v1', static function (): void {
 
 - `FormRequest`, em `Presentation/Http/Request`, verifica presença, tipo e formato. Não consulta o banco.
 - O domínio verifica as regras de negócio. Não repita uma na outra.
-- Requer `hyperf/validation`. Se ainda não estiver no `composer.json`, instale-o e registre o middleware de validação em `config/autoload/middlewares.php`.
+- Usa `hyperf/validation`, já instalado. Erros de validação viram 422 pelo `ValidationExceptionHandler`.
 
 ## Resource
 
-Converte objetos do domínio ou arrays no formato da API. Datas saem em ISO 8601 UTC, e ids, no formato textual. Se a API precisar de outro formato, mude o `Resource`, não o domínio.
+Converte objetos do domínio ou arrays no formato da API. Datas saem em ISO 8601 UTC com milissegundos (`2026-12-20T17:13:51.222Z`), e ids, no formato textual. Se a API precisar de outro formato, mude o `Resource`, não o domínio.
 
 ## Envelope
 
@@ -60,7 +60,7 @@ Converte objetos do domínio ou arrays no formato da API. Datas saem em ISO 8601
 
 - `code` é estável, em inglês e `snake_case`.
 - `details` e `meta` são sempre objetos. Vazios, precisam de `new stdClass()`, pois `[]` vira lista no JSON.
-- O envelope é montado em um único lugar, em `Presentation/Http/Response`. Verifique se já existe; se não, crie-o junto do primeiro endpoint.
+- O envelope é montado em `Presentation/Http/Response`: `SuccessResponse::make($status, $data)` e `ErrorResponse::make($status, $code, $message, $details)`.
 - Resposta 204 não tem corpo.
 
 ## Erros
@@ -75,6 +75,7 @@ Converte objetos do domínio ou arrays no formato da API. Datas saem em ISO 8601
 
 - O domínio lança exceções sem status. Os handlers em `Presentation/Http/Exception/Handler` as traduzem para status e `code`.
 - Registre os handlers em `config/autoload/exceptions.php`. A ordem importa: específicos primeiro, `AppExceptionHandler` por último.
+- Um handler específico chama `$this->stopPropagation()` antes de devolver a resposta. O Hyperf chama todos os handlers válidos em ordem, e sem isso o `AppExceptionHandler` sobrescreve a resposta com 500.
 
 ## Testes
 

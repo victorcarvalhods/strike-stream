@@ -26,7 +26,7 @@ app/
 ├── Application/
 │   └── UseCase/{Verbo}{Substantivo}.php
 ├── Infrastructure/
-│   ├── Persistence/Db{Nome}Repository.php
+│   ├── Persistence/Cassandra{Nome}Repository.php
 │   ├── Http/Http{Nome}Repository.php
 │   ├── {Assunto}/{Tecnologia}{Capacidade}.php
 │   ├── Listener/{Nome}Listener.php
@@ -42,7 +42,7 @@ app/
     ├── Console/Command/{Ação}Command.php
     └── Process/{Nome}Process.php
 config/                  # rotas, injeção de dependências e registros
-database/migrations/ e database/reverts/ (Flyway, ADR 0024)
+database/migrations/ e database/reverts/ (Flyway, ADR 0027)
 test/Cases/{Unit,Integration}/
 ```
 
@@ -151,7 +151,7 @@ Cada um grava a própria transação: se o segundo falhar, o primeiro permanece 
 
 ```php
 return [
-    StrikeRepositoryInterface::class => DbStrikeRepository::class,
+    StrikeRepositoryInterface::class => CassandraStrikeRepository::class,
 ];
 ```
 
@@ -170,7 +170,7 @@ O container entrega a mesma instância a todas as requisições simultâneas.
 ## Nomenclatura
 
 - Código em inglês, classes `final`, `declare(strict_types=1)`, sem comentários nem PHPDoc.
-- Interfaces com sufixo `Interface`. Implementações com a tecnologia como prefixo (`Db`, `Http`, `Redis`).
+- Interfaces com sufixo `Interface`. Implementações com a tecnologia como prefixo (`Cassandra`, `Http`, `Redis`).
 - Em `Domain` e `Application`, só factories, domain services e interfaces de repositório levam o tipo no nome.
 - Em `Presentation`, o sufixo indica o tipo.
 

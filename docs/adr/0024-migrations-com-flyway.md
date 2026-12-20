@@ -1,6 +1,6 @@
 # ADR 0024: Migrations com Flyway
 
-- **Status:** Aceita
+- **Status:** Substituída pela [ADR 0027](0027-flyway-com-cassandra.md)
 - **Data:** 2026-12-20
 
 ## Contexto

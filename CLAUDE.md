@@ -1,7 +1,7 @@
 # strike-stream
 
 Hyperf 3.2 rodando só em Docker: execute PHP e Composer com `docker compose exec app ...`.
-Não use models; o acesso ao banco é pelo query builder do `Hyperf\DbConnection\Db`.
+Não use models. O banco é Cassandra, acessado por CQL em `app/Infrastructure/Persistence`, com valores por binding (0026).
 
 ## Arquitetura
 
@@ -23,8 +23,8 @@ O motivo e os detalhes estão em [docs/adr](docs/adr/README.md). Leia a ADR do a
 
 - Sem comentários no código. Exceção: decisão extremamente importante que precise estar ali e não vá ficar desatualizada. Também não use PHPDoc, nem para tipos (0017).
 - Nunca use annotations do Hyperf (`#[Inject]`, `#[Listener]`, `#[Command]`...). Registre em `config/` (0018).
-- Não escreva raw SQL, nem `selectRaw` e similares, em `app/` sem pedido explícito do usuário. Se parecer necessário, pergunte (0025).
-- O esquema muda só por migrations do Flyway em `database/migrations/`, com reversão em `database/reverts/`. Não use `gen:migration` nem `bin/hyperf.php migrate` (0024).
+- CQL só em `app/Infrastructure/Persistence`, com valores por binding. Consulta fora desse lugar, ou sem chave de partição, precisa de pedido explícito do usuário (0026).
+- O esquema muda só por migrations CQL do Flyway em `database/migrations/`, com reversão em `database/reverts/`. Não use `gen:migration` nem `bin/hyperf.php migrate` (0027).
 - Prefira o código mais simples (0019):
   - valide só nas fronteiras do sistema e nas invariantes do domínio, sem checagens defensivas;
   - não crie helpers de uso único nem abstrações para casos hipotéticos;
@@ -38,14 +38,14 @@ O motivo e os detalhes estão em [docs/adr](docs/adr/README.md). Leia a ADR do a
 - Cada caso de uso faz uma ação completa, só com `execute()` público e sem parâmetro que escolha comportamento. Ele usa os repositórios diretamente (0022).
 - Um caso de uso só chama outro se precisar da ação inteira, dever mudar junto com ela, usá-la sem alterações e ela não chamar um terceiro. Regra de negócio comum fica no domínio, não em caso de uso (0022).
 - Classes do container não têm estado mutável; dados da requisição vão por parâmetro (0005).
-- Ids são UUIDv7 gerados no domínio e guardados em `BINARY(16)` (0006).
+- Ids são UUIDv7 gerados no domínio e guardados em `uuid` (0006, 0026).
 - Respostas JSON usam o envelope `data`, `error`, `meta`, com o status HTTP correto; `/health` é exceção (0007).
 - Eventos de domínio são publicados em memória, depois do commit (0008).
 - Rotas sob `/v1` (0009).
 - Formato é validado na `Request`; regra de negócio, no domínio (0010).
-- A transação fica no repositório, uma por aggregate (0011).
-- Datas em `DateTimeImmutable` e UTC (0012).
-- Priorize testes unitários, sem I/O. Use integração, com MySQL e Redis reais, só para o que o unitário não prova: consultas, migrations, rotas e registros (0023).
+- Um aggregate fica em uma partição. Não há transação entre partições (0026).
+- Datas em `DateTimeImmutable` e UTC, com milissegundos no banco (0012, 0026).
+- Priorize testes unitários, sem I/O. Use integração, com Cassandra e Redis reais, só para o que o unitário não prova: consultas, migrations, rotas e registros (0023).
 - Testes unitários cobrem ao menos 80% das linhas de `app/`, verificados por `composer test:unit`. Não escreva teste sem valor para atingir o número, nem reduza o limite ou exclua arquivos sem autorização (0023).
 - Antes de concluir: `composer cs-fix`, `composer analyse` e `composer test` (0014).
 - Commits em inglês, no padrão Conventional Commits (0015).

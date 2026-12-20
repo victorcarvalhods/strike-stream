@@ -1,6 +1,6 @@
 # ADR 0025: Acesso a dados com query builder e SQL nas migrations
 
-- **Status:** Aceita
+- **Status:** Substituída pela [ADR 0026](0026-acesso-a-dados-com-cassandra.md)
 - **Data:** 2026-12-20
 
 Substitui a [ADR 0020](0020-query-builder-sem-raw-sql.md). Mantém o conteúdo dela, com a mudança indicada abaixo.

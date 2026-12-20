@@ -27,4 +27,4 @@ Separar formato de regra de negócio.
 
 ## Pendente
 
-- Instalar `hyperf/validation` quando surgir o primeiro endpoint com entrada.
+- As mensagens de erro de validação saem como chaves de tradução (`validation.numeric`). Publicar as traduções do `hyperf/validation` em `storage/languages` ou definir as mensagens na `Request`.

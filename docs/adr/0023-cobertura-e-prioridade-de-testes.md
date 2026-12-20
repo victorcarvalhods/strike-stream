@@ -18,10 +18,10 @@ Um comportamento é testado em `test/Cases/Unit`, sempre que possível. Um teste
 | Tipo | Cobre | Dependências |
 |---|---|---|
 | `test/Cases/Unit` | regras, casos de uso, decisões e conversões de todas as camadas | sem I/O e sem iniciar o Hyperf |
-| `test/Cases/Integration` | consultas no banco, migrations, rotas e registros em `config/` | MySQL e Redis reais, do Docker |
+| `test/Cases/Integration` | consultas no banco, migrations, rotas e registros em `config/` | Cassandra e Redis reais, do Docker |
 
 - Um comportamento já coberto por teste unitário não é repetido na integração.
-- Preferir implementações falsas escritas à mão para as interfaces do projeto. Usar Mockery para classes do Hyperf, como `Db` e `LoggerFactory`.
+- Preferir implementações falsas escritas à mão para as interfaces do projeto. Usar Mockery para classes do Hyperf, como `LoggerFactory`, e para classes do projeto que não podem ser simuladas à mão, como `CassandraConnection`.
 - Um teste unitário de repositório verifica a conversão dos dados e o tratamento de falhas. Se a consulta está correta, só a integração prova.
 - Testes de integração não simulam o banco e não dependem de dados deixados por outros testes.
 - APIs externas são simuladas.
@@ -41,7 +41,7 @@ Os testes unitários cobrem no mínimo **80% das linhas de todo o `app/`**. Test
 O workflow `.github/workflows/ci.yml` roda em pull requests e na `main`, com os mesmos comandos e a mesma imagem do desenvolvimento:
 
 - um job sem banco, com estilo, PHPStan e testes unitários com cobertura;
-- um job com MySQL e Redis, com os testes de integração.
+- um job com Cassandra e Redis, com os testes de integração.
 
 ## Alternativas
 

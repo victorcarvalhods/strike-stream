@@ -1,6 +1,6 @@
 # ADR 0006: Identificadores UUIDv7
 
-- **Status:** Aceita
+- **Status:** Aceita, com o armazenamento alterado pela [ADR 0026](0026-acesso-a-dados-com-cassandra.md)
 - **Data:** 2026-12-20
 
 ## Contexto
@@ -12,8 +12,8 @@ Um aggregate precisa de identidade desde a criação, antes de existir no banco,
 Aggregates e entities são identificados por UUIDv7, gerado no domínio e guardado em `BINARY(16)`.
 
 - O value object `Uuid` e sua factory usam só PHP (`random_bytes` e o relógio), sem biblioteca no `Domain`.
-- Nas migrations, a coluna é `BINARY(16)`. Não use `BLOB` nem `CHAR(36)`.
-- O repositório converte entre o formato binário e o textual. API, logs e eventos usam o textual.
+- Nas migrations, a coluna é `uuid` do Cassandra, e o repositório converte para `Cassandra\Uuid`. Veja a [ADR 0026](0026-acesso-a-dados-com-cassandra.md).
+- O repositório converte entre o tipo do driver e o textual. API, logs e eventos usam o textual.
 
 ## Alternativas
 
@@ -24,4 +24,4 @@ Aggregates e entities são identificados por UUIDv7, gerado no domínio e guarda
 
 - Inserções seguem aproximadamente a ordem do índice, por causa do prefixo de tempo.
 - O id revela o momento de criação do registro.
-- Consultar à mão exige `UUID_TO_BIN('...')` e `BIN_TO_UUID(id)`, sem o segundo argumento, que reordena os bytes.
+- Consultar à mão exige a função `toString(...)` no `cqlsh`, por causa do tipo `uuid`.

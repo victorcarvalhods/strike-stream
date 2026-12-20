@@ -1,6 +1,6 @@
 # strike-stream
 
-API em [Hyperf](https://github.com/hyperf/hyperf) (PHP 8.4 + Swoole). Roda inteiramente em Docker: não é preciso ter PHP, Composer, MySQL ou Redis na máquina.
+API em [Hyperf](https://github.com/hyperf/hyperf) (PHP 8.4 + Swoole). Roda inteiramente em Docker: não é preciso ter PHP, Composer, Cassandra ou Redis na máquina.
 
 ## Subindo
 
@@ -27,7 +27,7 @@ docker compose exec app composer require vendor/pacote
 docker compose down
 ```
 
-Migrations, com o Flyway:
+Migrations, com o Flyway (CQL):
 
 ```bash
 docker compose run --rm flyway info
@@ -47,28 +47,32 @@ docker build --target prod -t strike-stream .
 
 ## Testes e CI
 
-`composer test:unit` roda sem banco e falha se a cobertura de `app/` ficar abaixo de 80%. `composer test:integration` usa MySQL e Redis. O CI, em `.github/workflows/ci.yml`, roda os mesmos comandos em containers.
+`composer test:unit` roda sem banco e falha se a cobertura de `app/` ficar abaixo de 80%. `composer test:integration` usa Cassandra e Redis. O CI, em `.github/workflows/ci.yml`, roda os mesmos comandos em containers.
 
 ## Banco de dados
 
-O esquema muda só por migrations do Flyway, em `database/migrations/`, com SQL e nome `V<data-hora UTC>__<descrição>.sql`. Cada reversão fica em `database/reverts/`, com `U` no lugar de `V`:
+O banco é Cassandra 5.0. Os keyspaces `strike_stream` (desenvolvimento) e `strike_stream_test` (testes) são criados pelo serviço `cassandra-init`.
+
+O esquema muda só por migrations CQL do Flyway, em `database/migrations/`, com nome `V<data-hora UTC>__<descrição>.cql`. Cada reversão fica em `database/reverts/`, com `U` no lugar de `V`:
 
 ```sql
 CREATE TABLE exemplos (
-    id BINARY(16) NOT NULL PRIMARY KEY
+    id uuid PRIMARY KEY
 );
 ```
 
 - `flyway-revert` desfaz a última migration aplicada. Serve para desenvolvimento e não recupera dados.
-- `flyway-reset` apaga o banco de desenvolvimento e reaplica tudo. `flyway-test` faz o mesmo no `strike_stream_test`.
+- `flyway-reset` apaga o keyspace de desenvolvimento e reaplica tudo. `flyway-test` faz o mesmo no `strike_stream_test`.
 - Os comandos do Flyway ficam em serviços com perfil `tools`, fora do `docker compose up`.
-- Não use `php bin/hyperf.php migrate` nem `gen:migration`: o projeto usa só o Flyway. Veja a [ADR 0024](docs/adr/0024-migrations-com-flyway.md).
+- Não use `php bin/hyperf.php migrate` nem `gen:migration`: o projeto usa só o Flyway. Veja a [ADR 0027](docs/adr/0027-flyway-com-cassandra.md).
 
-O projeto **não usa models**. O acesso é feito pelo `Hyperf\DbConnection\Db`, dentro dos repositórios em `app/Infrastructure/Persistence`:
+O projeto **não usa models**. O CQL fica em `app/Infrastructure/Persistence`, com valores por binding, e é executado por `CassandraConnection`:
 
 ```php
-$rows = $this->db->table('exemplo')->where('id', $id)->get();
+$rows = $this->connection->execute('SELECT id FROM strikes WHERE id = ?', [new Uuid($id)]);
 ```
+
+Cada consulta lê uma página, e cada tabela é desenhada para as consultas que a usam. Veja a [ADR 0026](docs/adr/0026-acesso-a-dados-com-cassandra.md).
 
 ## Arquitetura
 
