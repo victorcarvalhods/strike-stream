@@ -6,7 +6,6 @@ namespace HyperfTest\Cases\Unit\Application;
 
 use App\Application\UseCase\StoreStrike;
 use App\Domain\Aggregate\Strike;
-use App\Domain\Exception\InvalidCoordinates;
 use App\Domain\Factory\StrikeFactory;
 use App\Domain\Factory\UuidFactory;
 use App\Domain\Gateway\UuidGeneratorInterface;
@@ -16,32 +15,15 @@ use PHPUnit\Framework\TestCase;
 
 final class StoreStrikeTest extends TestCase
 {
-    public function testSavesTheCreatedStrike(): void
+    public function testSavesTheGivenStrike(): void
     {
         $repository = $this->repository();
-        $occurredAt = new DateTimeImmutable('2026-12-20T14:13:51.222-03:00');
+        $strike = (new StrikeFactory(new UuidFactory($this->uuids())))
+            ->create(-23.55, -46.63, new DateTimeImmutable('2026-12-20T14:13:51.222-03:00'));
 
-        $strike = $this->useCase($repository)->execute(-23.55, -46.63, $occurredAt);
+        (new StoreStrike($repository))->execute($strike);
 
         self::assertSame([$strike], $repository->saved);
-    }
-
-    public function testInvalidCoordinatesAreNotSaved(): void
-    {
-        $repository = $this->repository();
-
-        $this->expectException(InvalidCoordinates::class);
-
-        try {
-            $this->useCase($repository)->execute(91.0, 0.0, new DateTimeImmutable());
-        } finally {
-            self::assertSame([], $repository->saved);
-        }
-    }
-
-    private function useCase(StrikeRepositoryInterface $repository): StoreStrike
-    {
-        return new StoreStrike($repository, new StrikeFactory(new UuidFactory($this->uuids())));
     }
 
     private function uuids(): UuidGeneratorInterface

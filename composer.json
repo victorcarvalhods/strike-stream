@@ -23,6 +23,7 @@
         "hyperf/process": "~3.2.0",
         "hyperf/redis": "~3.2.0",
         "hyperf/validation": "~3.2.0",
+        "hyperf/websocket-client": "~3.2.0",
         "ramsey/uuid": "^4.7"
     },
     "require-dev": {
