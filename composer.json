@@ -9,10 +9,10 @@
     "license": "proprietary",
     "require": {
         "php": ">=8.2",
+        "ext-cassandra": "*",
         "hyperf/cache": "~3.2.0",
         "hyperf/command": "~3.2.0",
         "hyperf/config": "~3.2.0",
-        "hyperf/db-connection": "~3.2.0",
         "hyperf/engine": "^2.10",
         "hyperf/framework": "~3.2.0",
         "hyperf/guzzle": "~3.2.0",
@@ -21,8 +21,8 @@
         "hyperf/memory": "~3.2.0",
         "hyperf/process": "~3.2.0",
         "hyperf/laminas-mime": "^3.0",
-        "hyperf/database": "~3.2.0",
-        "hyperf/redis": "~3.2.0"
+        "hyperf/redis": "~3.2.0",
+        "hyperf/validation": "~3.2.0"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.0",
@@ -36,8 +36,6 @@
     "suggest": {
         "ext-openssl": "Required to use HTTPS.",
         "ext-json": "Required to use JSON.",
-        "ext-pdo": "Required to use MySQL Client.",
-        "ext-pdo_mysql": "Required to use MySQL Client.",
         "ext-redis": "Required to use Redis Client."
     },
     "autoload": {
@@ -72,7 +70,7 @@
             "@php -d pcov.enabled=1 vendor/bin/phpunit --bootstrap vendor/autoload.php --testsuite Unit --coverage-text --coverage-clover runtime/coverage.xml",
             "@php test/check-coverage.php"
         ],
-        "test:integration": "DB_DATABASE=strike_stream_test REDIS_DB=1 APP_ENV=testing co-phpunit --prepend test/bootstrap.php --colors=always --testsuite Integration",
+        "test:integration": "CASSANDRA_KEYSPACE=strike_stream_test REDIS_DB=1 APP_ENV=testing co-phpunit --prepend test/bootstrap.php --colors=always --testsuite Integration",
         "cs-fix": "php-cs-fixer fix $1",
         "analyse": "phpstan analyse --memory-limit 300M",
         "start": [
