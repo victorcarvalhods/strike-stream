@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7be83349d48c8cf288feb65d7568f895",
+    "content-hash": "86f11abc63c98156d65e113a5201ea4a",
     "packages": [
         {
             "name": "brick/math",
@@ -3479,6 +3479,73 @@
             ],
             "time": "2026-12-03T07:50:39+00:00",
             "published-time": "2026-12-04T07:07:45+00:00"
+        },
+        {
+            "name": "hyperf/websocket-client",
+            "version": "v3.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/hyperf/websocket-client.git",
+                "reference": "681036adf843622456515a2dbcf0ee5ddb6a647a"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/hyperf/websocket-client/zipball/681036adf843622456515a2dbcf0ee5ddb6a647a",
+                "reference": "681036adf843622456515a2dbcf0ee5ddb6a647a",
+                "shasum": ""
+            },
+            "require": {
+                "hyperf/contract": "~3.2.0",
+                "hyperf/http-message": "~3.2.0",
+                "hyperf/stringable": "~3.2.0",
+                "hyperf/support": "~3.2.0",
+                "php": ">=8.2",
+                "psr/container": "^1.0 || ^2.0"
+            },
+            "type": "library",
+            "extra": {
+                "hyperf": {
+                    "config": "Hyperf\\WebSocketClient\\ConfigProvider"
+                },
+                "branch-alias": {
+                    "dev-master": "3.2-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Hyperf\\WebSocketClient\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "A websocket client library for Hyperf.",
+            "homepage": "https://hyperf.io",
+            "keywords": [
+                "hyperf",
+                "php",
+                "swoole",
+                "websocket"
+            ],
+            "support": {
+                "docs": "https://hyperf.wiki",
+                "issues": "https://github.com/hyperf/hyperf/issues",
+                "pull-request": "https://github.com/hyperf/hyperf/pulls",
+                "source": "https://github.com/hyperf/hyperf"
+            },
+            "funding": [
+                {
+                    "url": "https://hyperf.wiki/#/zh-cn/donate",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://opencollective.com/hyperf",
+                    "type": "open_collective"
+                }
+            ],
+            "time": "2026-06-07T09:04:32+00:00",
+            "published-time": "2026-06-07T09:31:30+00:00"
         },
         {
             "name": "laminas/laminas-stdlib",

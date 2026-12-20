@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Domain\Gateway\StrikeFeedInterface;
 use App\Domain\Gateway\UuidGeneratorInterface;
 use App\Domain\Repository\DatabaseRepositoryInterface;
 use App\Domain\Repository\StrikeRepositoryInterface;
+use App\Infrastructure\Blitzortung\BlitzortungStrikeFeed;
 use App\Infrastructure\Logger\StdoutLogger;
 use App\Infrastructure\Persistence\CassandraClusterFactory;
 use App\Infrastructure\Persistence\CassandraDatabaseRepository;
@@ -16,6 +18,7 @@ use Hyperf\Contract\StdoutLoggerInterface;
 return [
     Cluster::class => CassandraClusterFactory::class,
     DatabaseRepositoryInterface::class => CassandraDatabaseRepository::class,
+    StrikeFeedInterface::class => BlitzortungStrikeFeed::class,
     StrikeRepositoryInterface::class => CassandraStrikeRepository::class,
     StdoutLoggerInterface::class => StdoutLogger::class,
     UuidGeneratorInterface::class => RamseyUuidGenerator::class,
