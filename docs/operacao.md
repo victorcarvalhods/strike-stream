@@ -80,11 +80,11 @@ docker compose exec redis redis-cli XPENDING lightning-events strike-storage
 
 | Indicador | Normal | Atenção |
 |---|---|---|
-| `XLEN` | Cresce até perto de 100 mil e para aí, porque o `MAXLEN ~` apara as entradas antigas | – |
+| `XLEN` | Perto de zero: cada raio gravado sai do stream | Crescendo: o `store` está parado ou mais lento que a captura. Perto de 100 mil, o `MAXLEN ~` começa a descartar raios não gravados |
 | `lag` no `XINFO GROUPS` | Perto de zero | Crescendo: o `store` está parado ou mais lento que a captura |
 | `pending` | 0, ou o tamanho de um lote durante o processamento | Parado acima de zero: o `store` cai antes de confirmar |
 
-O stream guarda as entradas confirmadas até o limite, então o `XLEN` não mede o atraso. Use o `lag` e o `pending`.
+Como cada mensagem gravada é apagada com `XACKDEL`, o `XLEN` é o número de raios que ainda faltam gravar ([ADR 0032](adr/0032-excluir-mensagens-gravadas-com-xackdel.md)).
 
 ### Redis Insight
 
@@ -92,7 +92,7 @@ O stream guarda as entradas confirmadas até o limite, então o `XLEN` não mede
 ./hf insight
 ```
 
-Abre o [Redis Insight](https://github.com/redis/redisinsight) em http://localhost:5540. Nele dá para ver o stream `lightning-events`, as mensagens, o grupo `strike-storage` com as pendências, e rodar comandos no Workbench.
+Abre o [Redis Insight](https://github.com/redis/redisinsight) em http://localhost:5540. Nele dá para ver o stream `lightning-events`, as mensagens que ainda faltam gravar, o grupo `strike-storage` com as pendências, e rodar comandos no Workbench. Os raios já gravados não ficam no stream: consulte-os no Cassandra.
 
 - Na primeira vez, aceite os termos na tela inicial. Só depois disso a conexão `strike-stream`, apontando para o serviço `redis`, aparece na lista: o Redis Insight cria as conexões pré-configuradas só após o aceite.
 - As configurações ficam no volume `redisinsight-data`. O `./hf clean` apaga esse volume junto com os outros.

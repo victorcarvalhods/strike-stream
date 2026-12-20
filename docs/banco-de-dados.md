@@ -153,7 +153,7 @@ Comandos:
 
 ## Fila no Redis
 
-A fila não é banco de dados, mas guarda raios até serem gravados ([ADR 0029](adr/0029-fila-de-raios-com-redis-streams.md), [ADR 0030](adr/0030-workers-como-commands.md)). A configuração fica em `config/autoload/strike_queue.php`:
+A fila não é banco de dados, mas guarda raios até serem gravados ([ADR 0029](adr/0029-fila-de-raios-com-redis-streams.md), [ADR 0030](adr/0030-workers-como-commands.md), [ADR 0032](adr/0032-excluir-mensagens-gravadas-com-xackdel.md)). A configuração fica em `config/autoload/strike_queue.php`:
 
 | Chave | Valor | Uso |
 |---|---|---|
@@ -179,4 +179,4 @@ Cada entrada tem um campo `strike` com este JSON:
 
 A serialização fica em `RedisStrikeQueue` e a leitura em `StoreStrikesCommand`. Mudar o formato, o nome do stream ou o do grupo quebra o que já está na fila.
 
-O `MAXLEN ~ 100000` descarta as entradas mais antigas mesmo que ainda não tenham sido gravadas. A persistência do Redis (AOF) ainda não está configurada.
+Depois de gravar um raio no Cassandra, o `strikes:store` confirma e apaga a entrada com `XACKDEL ... ACKED`, então o stream guarda só o que falta gravar. O `MAXLEN ~ 100000` é um limite de segurança: se o `store` ficar parado e a fila passar disso, as entradas mais antigas são descartadas mesmo sem terem sido gravadas. A persistência do Redis (AOF) ainda não está configurada.

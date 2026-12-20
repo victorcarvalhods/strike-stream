@@ -31,7 +31,7 @@ final class RedisStrikeQueueTest extends TestCase
         $this->redis->del(self::STREAM);
     }
 
-    public function testStrikesComeBackEqualAndTheFailedOneStaysPending(): void
+    public function testStoredStrikeLeavesTheStreamAndTheFailedOneStaysPending(): void
     {
         $first = $this->push(-23.55, -46.63, '2026-12-20T14:13:51.222+00:00');
         $second = $this->push(10.0, 20.0, '2026-12-20T14:13:52.222+00:00');
@@ -43,6 +43,7 @@ final class RedisStrikeQueueTest extends TestCase
         self::assertEquals($second, $repository->attempts[1]);
         [$pending] = $this->redis->xPending(self::STREAM, 'strike-storage');
         self::assertSame(1, $pending);
+        self::assertSame(1, $this->redis->xLen(self::STREAM));
     }
 
     public function testPendingStrikeIsDeliveredAgainWhenTheStoreStartsAgain(): void
@@ -75,6 +76,7 @@ final class RedisStrikeQueueTest extends TestCase
         self::assertEquals([$next], $repository->saved);
         [$pending] = $this->redis->xPending(self::STREAM, 'strike-storage');
         self::assertSame(1, $pending);
+        self::assertSame(1, $this->redis->xLen(self::STREAM));
     }
 
     private function push(float $latitude, float $longitude, string $occurredAt): Strike

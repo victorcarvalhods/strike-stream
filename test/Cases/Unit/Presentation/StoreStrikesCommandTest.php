@@ -34,7 +34,7 @@ final class StoreStrikesCommandTest extends TestCase
         Mockery::close();
     }
 
-    public function testReadsPendingThenNewStrikesAndAcknowledgesEachOnlyAfterStoring(): void
+    public function testReadsPendingThenNewStrikesAndAcknowledgesAndDeletesEachOnlyAfterStoring(): void
     {
         $events = [];
         $repository = $this->repository($events);
@@ -50,11 +50,11 @@ final class StoreStrikesCommandTest extends TestCase
         self::assertSame([
             'read 0',
             'save ' . self::FIRST,
-            'ack 1-0',
+            'ackdel 1-0',
             'read 0',
             'read >',
             'save ' . self::SECOND,
-            'ack 2-0',
+            'ackdel 2-0',
             'read >',
         ], $events);
     }
@@ -69,7 +69,7 @@ final class StoreStrikesCommandTest extends TestCase
         self::assertEquals([$this->reconstituted(self::FIRST)], $repository->saved);
     }
 
-    public function testMessagesThatCannotBeRebuiltAreAcknowledgedAndSkipped(): void
+    public function testMessagesThatCannotBeRebuiltAreAcknowledgedDeletedAndSkipped(): void
     {
         $events = [];
         $repository = $this->repository($events);
@@ -82,19 +82,19 @@ final class StoreStrikesCommandTest extends TestCase
 
         self::assertSame([
             'read 0',
-            'ack 1-0',
-            'ack 2-0',
+            'ackdel 1-0',
+            'ackdel 2-0',
             'save ' . self::SECOND,
-            'ack 3-0',
+            'ackdel 3-0',
             'read 0',
             'read >',
         ], $events);
     }
 
-    public function testMessageIsNotAcknowledgedWhenStoringFails(): void
+    public function testMessageIsNeitherAcknowledgedNorDeletedWhenStoringFails(): void
     {
         $redis = $this->reads([['1-0' => $this->fields(self::FIRST)]]);
-        $redis->shouldNotReceive('xAck');
+        $redis->shouldNotReceive('rawCommand');
         $failing = new class implements StrikeRepositoryInterface {
             public function save(Strike $strike): void
             {
@@ -142,13 +142,15 @@ final class StoreStrikesCommandTest extends TestCase
     private function redis(array &$events, array $batches): Redis
     {
         $redis = $this->reads($batches, $events);
-        $redis->shouldReceive('xAck')->andReturnUsing(
-            static function (string $stream, string $group, array $ids) use (&$events): int {
-                $events[] = 'ack ' . $ids[0];
+        $redis->shouldReceive('rawCommand')
+            ->with('XACKDEL', 'lightning-events', 'strike-storage', 'ACKED', 'IDS', 1, Mockery::type('string'))
+            ->andReturnUsing(
+                static function (string $command, string $stream, string $group, string $policy, string $ids, int $count, string $id) use (&$events): array {
+                    $events[] = 'ackdel ' . $id;
 
-                return 1;
-            },
-        );
+                    return [1];
+                },
+            );
 
         return $redis;
     }

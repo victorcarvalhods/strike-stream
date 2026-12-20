@@ -24,14 +24,14 @@ Tudo roda em Docker. Na máquina só são necessários o Docker e o Docker Compo
 |---|---|---|
 | Apache Cassandra | 5.0 | Banco principal. Guarda os raios na tabela `strikes`. Ver [banco-de-dados.md](banco-de-dados.md). |
 | Índices SAI | Cassandra 5.0 | Consultas por data, geohash e estação sem chave de partição ([ADR 0031](adr/0031-indices-sai-para-consultas-de-strikes.md)). |
-| Redis | 7 (`redis:7-alpine`) | Fila entre captura e armazenamento, num Redis Stream. O pool `default` fica para o cache do Hyperf. |
+| Redis | 8.12 (`redis:8.12-alpine`) | Fila entre captura e armazenamento, num Redis Stream. O pool `default` fica para o cache do Hyperf. |
 | Flyway | 13.15.0 | Migrations CQL do Cassandra ([ADR 0027](adr/0027-flyway-com-cassandra.md)). |
 
 ## Por que estas escolhas
 
 - **Hyperf com Swoole:** o feed da Blitzortung é uma conexão longa, e a gravação no Cassandra e a fila são I/O constante. Com corrotinas, um único processo atende tudo isso sem bloquear. O Hyperf traz pools e injeção de dependências prontos para esse modelo.
 - **Cassandra:** a carga é quase só escrita, contínua, de dados que não mudam depois de gravados (série temporal). O Cassandra escreve rápido, escala adicionando nós e tem TTL e compactação por janela de tempo, caso a retenção seja definida ([ADR 0026](adr/0026-acesso-a-dados-com-cassandra.md)).
-- **Redis Streams, e não listas nem `hyperf/async-queue`:** o stream tem grupos de consumo, pendências e `XACK`. Um raio só sai da fila depois de gravado. O `async-queue` usa listas sem confirmação real e só consome por processo do Hyperf ([ADR 0029](adr/0029-fila-de-raios-com-redis-streams.md), [ADR 0030](adr/0030-workers-como-commands.md)).
+- **Redis Streams, e não listas nem `hyperf/async-queue`:** o stream tem grupos de consumo, pendências e confirmação. Um raio só sai da fila depois de gravado, com `XACKDEL`, que confirma e apaga a entrada numa operação só e exige Redis 8.2 ou mais novo ([ADR 0032](adr/0032-excluir-mensagens-gravadas-com-xackdel.md)). O `async-queue` usa listas sem confirmação real e só consome por processo do Hyperf ([ADR 0029](adr/0029-fila-de-raios-com-redis-streams.md), [ADR 0030](adr/0030-workers-como-commands.md)).
 - **Commands, e não processos do Hyperf:** cada worker é um container próprio, reiniciado pelo Docker, e os loops não dependem do ciclo de vida do servidor HTTP ([ADR 0030](adr/0030-workers-como-commands.md)).
 - **Flyway:** migrations versionadas em CQL puro, com histórico no próprio keyspace.
 

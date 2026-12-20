@@ -80,7 +80,7 @@ final class StoreStrikesCommand extends Command
                     $this->storeStrike->execute($strike);
                 }
 
-                $this->redis->xAck($this->stream, $this->group, [$id]);
+                $this->redis->rawCommand('XACKDEL', $this->stream, $this->group, 'ACKED', 'IDS', 1, $id);
             }
         }
     }

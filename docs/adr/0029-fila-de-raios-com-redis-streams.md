@@ -1,6 +1,6 @@
 # ADR 0029: Fila de raios com Redis Streams
 
-- **Status:** Parcialmente substituída pela [ADR 0030](0030-workers-como-commands.md)
+- **Status:** Parcialmente substituída pelas ADRs [0030](0030-workers-como-commands.md) e [0032](0032-excluir-mensagens-gravadas-com-xackdel.md)
 - **Data:** 2026-12-20
 
 ## Contexto
