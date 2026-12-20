@@ -5,12 +5,12 @@ description: Persistência no strike-stream com o query builder do Hyperf\DbConn
 
 # Persistência no strike-stream
 
-Motivos nas ADRs 0006 (UUIDv7), 0011 (transações), 0012 (UTC) e 0020 (query builder).
+Motivos nas ADRs 0006 (UUIDv7), 0011 (transações), 0012 (UTC), 0024 (Flyway) e 0025 (query builder e SQL nas migrations).
 
 ## Regras
 
 - Use só o query builder do `Hyperf\DbConnection\Db`, recebido pelo construtor. Sem models.
-- **Raw SQL só com pedido explícito do usuário.** Inclui `select('...')`, `statement`, `unprepared`, `raw`, `selectRaw` e `whereRaw`, também em migrations. Se o query builder não atender, explique e pergunte.
+- **Em `app/`, raw SQL só com pedido explícito do usuário.** Inclui `select('...')`, `statement`, `unprepared`, `raw`, `selectRaw` e `whereRaw`. Se o query builder não atender, explique e pergunte. A exceção é `select('SELECT 1')` no `DbDatabaseRepository`, autorizada na ADR 0025.
 - O repositório devolve objetos do domínio, montados por `reconstitute()` da factory, ou arrays. Nunca `stdClass` ou `Collection`.
 - Diferenças entre tabela e domínio se resolvem no repositório, sem alterar o domínio.
 
@@ -65,26 +65,33 @@ Registre em `config/autoload/dependencies.php`.
 
 ## Migrations
 
+Migrations são arquivos SQL do Flyway, em `database/migrations/`, com nome `V<data-hora UTC>__<descrição>.sql`. A reversão fica em `database/reverts/`, com o mesmo nome trocando `V` por `U`.
+
+```sql
+CREATE TABLE strikes (
+    id BINARY(16) NOT NULL PRIMARY KEY,
+    latitude DECIMAL(9, 6) NOT NULL,
+    longitude DECIMAL(9, 6) NOT NULL,
+    occurred_at DATETIME(6) NOT NULL,
+    INDEX strikes_occurred_at_index (occurred_at)
+);
+```
+
+```sql
+DROP TABLE strikes;
+```
+
 ```bash
-docker compose exec app php bin/hyperf.php gen:migration create_strikes_table
-docker compose exec app php bin/hyperf.php migrate
+docker compose run --rm flyway migrate
+docker compose run --rm flyway-revert
 ```
 
-```php
-Schema::create('strikes', function (Blueprint $table) {
-    $table->char('id', 16)->charset('binary')->primary();
-    $table->decimal('latitude', 9, 6);
-    $table->decimal('longitude', 9, 6);
-    $table->dateTime('occurred_at', 6)->index();
-});
-```
-
-- **UUID:** `char('id', 16)->charset('binary')` vira `BINARY(16)` no MySQL. Não use `binary()`, que cria `BLOB`, nem `uuid()`, que cria `CHAR(36)`.
-- **Datas:** `dateTime('coluna', 6)`, sempre em UTC.
+- **UUID:** `BINARY(16)`. Não use `BLOB` nem `CHAR(36)`.
+- **Datas:** `DATETIME(6)`, sempre em UTC.
 - Tabelas e colunas em inglês, `snake_case`, com tabelas no plural.
 - Unicidade e existência são garantidas por constraint.
-- Remova os comentários gerados pelo `gen:migration`.
-- Não edite uma migration já aplicada em ambiente compartilhado: crie outra.
+- Uma alteração de esquema por arquivo. Uma migration já aplicada em ambiente compartilhado não é editada: crie outra.
+- Não use `gen:migration` nem `bin/hyperf.php migrate`. Veja a [ADR 0024](../../../docs/adr/0024-migrations-com-flyway.md).
 
 ## Testes
 

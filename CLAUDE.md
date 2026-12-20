@@ -23,7 +23,8 @@ O motivo e os detalhes estão em [docs/adr](docs/adr/README.md). Leia a ADR do a
 
 - Sem comentários no código. Exceção: decisão extremamente importante que precise estar ali e não vá ficar desatualizada. Também não use PHPDoc, nem para tipos (0017).
 - Nunca use annotations do Hyperf (`#[Inject]`, `#[Listener]`, `#[Command]`...). Registre em `config/` (0018).
-- Não escreva raw SQL, nem `selectRaw` e similares, sem pedido explícito do usuário. Se parecer necessário, pergunte (0020).
+- Não escreva raw SQL, nem `selectRaw` e similares, em `app/` sem pedido explícito do usuário. Se parecer necessário, pergunte (0025).
+- O esquema muda só por migrations do Flyway em `database/migrations/`, com reversão em `database/reverts/`. Não use `gen:migration` nem `bin/hyperf.php migrate` (0024).
 - Prefira o código mais simples (0019):
   - valide só nas fronteiras do sistema e nas invariantes do domínio, sem checagens defensivas;
   - não crie helpers de uso único nem abstrações para casos hipotéticos;

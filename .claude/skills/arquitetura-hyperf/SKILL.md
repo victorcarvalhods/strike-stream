@@ -42,7 +42,7 @@ app/
     ├── Console/Command/{Ação}Command.php
     └── Process/{Nome}Process.php
 config/                  # rotas, injeção de dependências e registros
-migrations/
+database/migrations/ e database/reverts/ (Flyway, ADR 0024)
 test/Cases/{Unit,Integration}/
 ```
 

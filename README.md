@@ -24,9 +24,19 @@ docker compose exec app composer test:integration
 docker compose exec app composer analyse
 docker compose exec app composer cs-fix
 docker compose exec app composer require vendor/pacote
-docker compose exec app php bin/hyperf.php gen:migration create_exemplo_table
-docker compose exec app php bin/hyperf.php migrate
 docker compose down
+```
+
+Migrations, com o Flyway:
+
+```bash
+docker compose run --rm flyway info
+docker compose run --rm flyway migrate
+docker compose run --rm flyway validate
+docker compose run --rm flyway repair
+docker compose run --rm flyway-revert
+docker compose run --rm flyway-reset
+docker compose run --rm flyway-test
 ```
 
 Imagem de produção:
@@ -40,6 +50,19 @@ docker build --target prod -t strike-stream .
 `composer test:unit` roda sem banco e falha se a cobertura de `app/` ficar abaixo de 80%. `composer test:integration` usa MySQL e Redis. O CI, em `.github/workflows/ci.yml`, roda os mesmos comandos em containers.
 
 ## Banco de dados
+
+O esquema muda só por migrations do Flyway, em `database/migrations/`, com SQL e nome `V<data-hora UTC>__<descrição>.sql`. Cada reversão fica em `database/reverts/`, com `U` no lugar de `V`:
+
+```sql
+CREATE TABLE exemplos (
+    id BINARY(16) NOT NULL PRIMARY KEY
+);
+```
+
+- `flyway-revert` desfaz a última migration aplicada. Serve para desenvolvimento e não recupera dados.
+- `flyway-reset` apaga o banco de desenvolvimento e reaplica tudo. `flyway-test` faz o mesmo no `strike_stream_test`.
+- Os comandos do Flyway ficam em serviços com perfil `tools`, fora do `docker compose up`.
+- Não use `php bin/hyperf.php migrate` nem `gen:migration`: o projeto usa só o Flyway. Veja a [ADR 0024](docs/adr/0024-migrations-com-flyway.md).
 
 O projeto **não usa models**. O acesso é feito pelo `Hyperf\DbConnection\Db`, dentro dos repositórios em `app/Infrastructure/Persistence`:
 
