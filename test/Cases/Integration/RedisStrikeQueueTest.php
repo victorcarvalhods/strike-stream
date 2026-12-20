@@ -60,6 +60,23 @@ final class RedisStrikeQueueTest extends TestCase
         self::assertSame(1, $pending);
     }
 
+    public function testPendingEntryTrimmedFromTheStreamIsAcknowledgedAndTheNextStrikeIsStored(): void
+    {
+        $this->redis->xGroup('CREATE', self::STREAM, 'strike-storage', '0', true);
+        $this->push(-23.55, -46.63, '2026-12-20T14:13:51.222+00:00');
+        $this->redis->xReadGroup('strike-storage', 'storage', [self::STREAM => '>'], 1);
+        $this->redis->xTrim(self::STREAM, '0');
+        $next = $this->push(10.0, 20.0, '2026-12-20T14:13:52.222+00:00');
+        $this->push(11.0, 21.0, '2026-12-20T14:13:53.222+00:00');
+        $repository = $this->repository(storedBeforeStop: 1);
+
+        $this->consume($repository);
+
+        self::assertEquals([$next], $repository->saved);
+        [$pending] = $this->redis->xPending(self::STREAM, 'strike-storage');
+        self::assertSame(1, $pending);
+    }
+
     private function push(float $latitude, float $longitude, string $occurredAt): Strike
     {
         $container = ApplicationContext::getContainer();
