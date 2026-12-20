@@ -1,0 +1,87 @@
+---
+name: api-http
+description: Endpoints HTTP do strike-stream em Hyperf, com rotas em config/routes.php sob /v1, validação, resources, envelope data/error/meta e tratamento de erros. Use ao criar ou alterar rotas, controllers, requests, resources, middlewares ou exception handlers.
+---
+
+# API HTTP do strike-stream
+
+Motivos nas ADRs 0007 (envelope), 0009 (rotas e versões) e 0010 (validação).
+
+## Fluxo
+
+```text
+Request → Controller → UseCase → Resource → envelope
+exceção → Exception Handler → envelope de erro
+```
+
+## Rotas
+
+Somente em `config/routes.php`, agrupadas pela versão:
+
+```php
+Router::addGroup('/v1', static function (): void {
+    Router::get('/strikes/{id}', [StrikeController::class, 'show']);
+});
+```
+
+- Recursos em inglês, no plural e em `kebab-case`.
+- `/health` fica sem versão e sem envelope.
+- Nova versão só em mudança incompatível. Ela ganha controllers e resources próprios e usa os mesmos casos de uso.
+
+## Controller
+
+- Lê a entrada, chama **um** caso de uso e monta a resposta com o `Resource`.
+- Não contém regra de negócio, não acessa repositórios e não captura exceções para montar erros.
+- Recebe dependências pelo construtor. Dados da requisição ficam em parâmetros e variáveis locais, nunca em propriedades.
+
+## Validação
+
+- `FormRequest`, em `Presentation/Http/Request`, verifica presença, tipo e formato. Não consulta o banco.
+- O domínio verifica as regras de negócio. Não repita uma na outra.
+- Requer `hyperf/validation`. Se ainda não estiver no `composer.json`, instale-o e registre o middleware de validação em `config/autoload/middlewares.php`.
+
+## Resource
+
+Converte objetos do domínio ou arrays no formato da API. Datas saem em ISO 8601 UTC, e ids, no formato textual. Se a API precisar de outro formato, mude o `Resource`, não o domínio.
+
+## Envelope
+
+```json
+{ "data": { "id": "0197…" }, "error": null, "meta": {} }
+```
+
+```json
+{
+  "data": null,
+  "error": { "code": "strike_not_found", "message": "Raio não encontrado.", "details": {} },
+  "meta": {}
+}
+```
+
+- `code` é estável, em inglês e `snake_case`.
+- `details` e `meta` são sempre objetos. Vazios, precisam de `new stdClass()`, pois `[]` vira lista no JSON.
+- O envelope é montado em um único lugar, em `Presentation/Http/Response`. Verifique se já existe; se não, crie-o junto do primeiro endpoint.
+- Resposta 204 não tem corpo.
+
+## Erros
+
+| Situação | Status |
+|---|---|
+| Corpo malformado | 400 |
+| Recurso inexistente | 404 |
+| Conflito com o estado atual | 409 |
+| Entrada inválida ou regra de negócio violada | 422 |
+| Erro inesperado | 500, com mensagem genérica e detalhes só no log |
+
+- O domínio lança exceções sem status. Os handlers em `Presentation/Http/Exception/Handler` as traduzem para status e `code`.
+- Registre os handlers em `config/autoload/exceptions.php`. A ordem importa: específicos primeiro, `AppExceptionHandler` por último.
+
+## Testes
+
+Em `test/Cases/Integration`, com `Hyperf\Testing\TestCase`:
+
+```php
+$this->get('/v1/strikes/' . $id)->assertOk()->assertJsonPath('data.id', $id);
+```
+
+Cubra o sucesso e os erros que o endpoint pode causar, sem repetir casos já cobertos nos testes unitários.
