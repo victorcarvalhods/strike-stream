@@ -1,6 +1,6 @@
 # ADR 0029: Fila de raios com Redis Streams
 
-- **Status:** Aceita
+- **Status:** Parcialmente substituída pela [ADR 0030](0030-workers-como-commands.md)
 - **Data:** 2026-12-20
 
 ## Contexto
