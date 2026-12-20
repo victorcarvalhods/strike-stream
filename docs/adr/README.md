@@ -16,9 +16,9 @@ Como criar ou substituir uma ADR: [ADR 0001](0001-registrar-decisoes-em-adrs.md)
 | [0010: Validação de entrada](0010-validacao-de-entrada.md) | Aceita | Sim |
 | [0011: Transações](0011-transacoes.md) | Aceita | Não |
 | [0012: Datas em UTC](0012-datas-em-utc.md) | Aceita | Não |
-| [0013: Estratégia de testes](0013-estrategia-de-testes.md) | Aceita | Sim |
+| [0013: Estratégia de testes](0013-estrategia-de-testes.md) | Aceita | Não |
 | [0014: Qualidade de código](0014-qualidade-de-codigo.md) | Aceita | Não |
-| [0015: Fluxo Git e commits](0015-fluxo-git.md) | Aceita | Sim |
+| [0015: Fluxo Git e commits](0015-fluxo-git.md) | Aceita | Não |
 | [0016: Logs](0016-logs.md) | Aceita | Não |
 | [0017: Comentários no código](0017-comentarios-no-codigo.md) | Aceita | Não |
 | [0018: Configuração em arquivos, sem annotations](0018-configuracao-sem-annotations.md) | Aceita | Não |

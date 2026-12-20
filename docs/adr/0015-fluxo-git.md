@@ -25,7 +25,3 @@ Usar trunk-based development, com commits no padrão [Conventional Commits](http
 
 - Poucos conflitos e histórico uniforme.
 - Trabalho grande precisa ser dividido em partes que possam entrar sozinhas na `main`.
-
-## Pendente
-
-- Iniciar o repositório Git do projeto.

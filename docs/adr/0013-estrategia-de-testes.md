@@ -23,7 +23,3 @@
 
 - Erros de SQL aparecem nos testes.
 - A suíte de integração exige os containers no ar.
-
-## Pendente
-
-- Os testes usam hoje o mesmo banco do desenvolvimento. Separar um banco de testes antes do primeiro teste que grave dados.
