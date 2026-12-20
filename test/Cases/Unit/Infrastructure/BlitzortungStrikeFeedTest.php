@@ -11,11 +11,11 @@ use App\Infrastructure\Blitzortung\LzwDecoder;
 use App\Infrastructure\Uuid\RamseyUuidGenerator;
 use Hyperf\Config\Config;
 use Hyperf\Logger\LoggerFactory;
-use Hyperf\Process\ProcessManager;
 use Hyperf\WebSocketClient\Client;
 use Hyperf\WebSocketClient\ClientFactory;
 use Hyperf\WebSocketClient\Exception\ConnectException;
 use Hyperf\WebSocketClient\Frame;
+use HyperfTest\Support\StopLoop;
 use Mockery;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -35,22 +35,16 @@ final class BlitzortungStrikeFeedTest extends TestCase
 
     private array $pushes = [];
 
-    protected function setUp(): void
-    {
-        ProcessManager::setRunning(true);
-    }
-
     protected function tearDown(): void
     {
         Mockery::close();
-        ProcessManager::setRunning(false);
     }
 
     public function testConvertsMessageIntoStrike(): void
     {
         $feed = $this->feed($this->clients([self::FIRST_HOST => $this->client([self::STRIKE])]));
 
-        [$strike] = iterator_to_array($feed->strikes(), false);
+        [$strike] = $this->collect($feed->strikes());
 
         self::assertSame('1797796946.273513', $strike->occurredAt->format('U.u'));
         self::assertSame('+00:00', $strike->occurredAt->format('P'));
@@ -71,7 +65,7 @@ final class BlitzortungStrikeFeedTest extends TestCase
 
         $times = array_map(
             static fn ($strike): string => $strike->occurredAt->format('U.u'),
-            iterator_to_array($feed->strikes(), false),
+            $this->collect($feed->strikes()),
         );
 
         self::assertSame(['1797796946.273513', '1797796946.373513'], $times);
@@ -89,7 +83,7 @@ final class BlitzortungStrikeFeedTest extends TestCase
 
         $times = array_map(
             static fn ($strike): string => $strike->occurredAt->format('U.u'),
-            iterator_to_array($feed->strikes(), false),
+            $this->collect($feed->strikes()),
         );
 
         self::assertSame(['1797796946.373513'], $times);
@@ -99,7 +93,7 @@ final class BlitzortungStrikeFeedTest extends TestCase
     {
         $feed = $this->feed($this->clients([self::FIRST_HOST => $this->client([self::STRIKE])]));
 
-        iterator_to_array($feed->strikes(), false);
+        $this->collect($feed->strikes());
 
         self::assertSame([self::SUBSCRIBE, WEBSOCKET_OPCODE_TEXT], $this->pushes[0]);
     }
@@ -111,7 +105,7 @@ final class BlitzortungStrikeFeedTest extends TestCase
             ['ping_interval' => 0],
         );
 
-        iterator_to_array($feed->strikes(), false);
+        $this->collect($feed->strikes());
 
         self::assertContains(['', WEBSOCKET_OPCODE_PING], $this->pushes);
     }
@@ -122,7 +116,7 @@ final class BlitzortungStrikeFeedTest extends TestCase
         $factory->shouldReceive('create')->with(self::FIRST_HOST, false)->once()->andThrow(new ConnectException('down'));
         $factory->shouldReceive('create')->with(self::SECOND_HOST, false)->once()->andReturn($this->client([self::LATER_STRIKE]));
 
-        $strikes = iterator_to_array($this->feed($factory)->strikes(), false);
+        $strikes = $this->collect($this->feed($factory)->strikes());
 
         self::assertCount(1, $strikes);
     }
@@ -136,16 +130,11 @@ final class BlitzortungStrikeFeedTest extends TestCase
 
         $second = Mockery::mock(Client::class);
         $second->shouldReceive('push')->with(self::SUBSCRIBE)->once()->andReturnUsing(function (): bool {
-            ProcessManager::setRunning(false);
-
-            return true;
+            throw new StopLoop();
         });
         $second->shouldReceive('close')->andReturn(true);
 
-        $strikes = iterator_to_array(
-            $this->feed($this->clients([self::FIRST_HOST => $first, self::SECOND_HOST => $second]), ['pong_timeout' => 0])->strikes(),
-            false,
-        );
+        $strikes = $this->collect($this->feed($this->clients([self::FIRST_HOST => $first, self::SECOND_HOST => $second]), ['pong_timeout' => 0])->strikes());
 
         self::assertSame([], $strikes);
     }
@@ -159,18 +148,27 @@ final class BlitzortungStrikeFeedTest extends TestCase
 
         $second = Mockery::mock(Client::class);
         $second->shouldReceive('push')->with(self::SUBSCRIBE)->once()->andReturnUsing(function (): bool {
-            ProcessManager::setRunning(false);
-
-            return true;
+            throw new StopLoop();
         });
         $second->shouldReceive('close')->andReturn(true);
 
-        $strikes = iterator_to_array(
-            $this->feed($this->clients([self::FIRST_HOST => $first, self::SECOND_HOST => $second]), ['silence_timeout' => 0])->strikes(),
-            false,
-        );
+        $strikes = $this->collect($this->feed($this->clients([self::FIRST_HOST => $first, self::SECOND_HOST => $second]), ['silence_timeout' => 0])->strikes());
 
         self::assertSame([], $strikes);
+    }
+
+    private function collect(iterable $strikes): array
+    {
+        $collected = [];
+
+        try {
+            foreach ($strikes as $strike) {
+                $collected[] = $strike;
+            }
+        } catch (StopLoop) {
+        }
+
+        return $collected;
     }
 
     private function feed(ClientFactory $clients, array $settings = []): BlitzortungStrikeFeed
@@ -218,9 +216,7 @@ final class BlitzortungStrikeFeedTest extends TestCase
         $client->shouldReceive('close')->andReturn(true);
         $client->shouldReceive('recv')->andReturnUsing(function () use (&$incoming): mixed {
             if ($incoming === []) {
-                ProcessManager::setRunning(false);
-
-                return false;
+                throw new StopLoop();
             }
 
             $next = array_shift($incoming);

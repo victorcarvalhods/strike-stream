@@ -12,7 +12,6 @@ use DateTimeImmutable;
 use Generator;
 use Hyperf\Contract\ConfigInterface;
 use Hyperf\Logger\LoggerFactory;
-use Hyperf\Process\ProcessManager;
 use Hyperf\WebSocketClient\Client;
 use Hyperf\WebSocketClient\ClientFactory;
 use Hyperf\WebSocketClient\CloseFrame;
@@ -61,13 +60,8 @@ final class BlitzortungStrikeFeed implements StrikeFeedInterface
         $seen = [];
         $index = 0;
 
-        while (ProcessManager::isRunning()) {
+        while (true) {
             $reason = yield from $this->session($this->hosts[$index], $seen);
-
-            if (! ProcessManager::isRunning()) {
-                return;
-            }
-
             $index = ($index + 1) % count($this->hosts);
             $this->logger->warning('Switching Blitzortung host', ['reason' => $reason, 'host' => $this->hosts[$index]]);
             usleep((int) ($this->reconnectDelay * 1_000_000));
@@ -97,7 +91,7 @@ final class BlitzortungStrikeFeed implements StrikeFeedInterface
 
         $lastFrame = $lastPing = $lastStrike = microtime(true);
 
-        while (ProcessManager::isRunning()) {
+        while (true) {
             $now = microtime(true);
             $this->expire($seen, $now);
 
@@ -134,8 +128,6 @@ final class BlitzortungStrikeFeed implements StrikeFeedInterface
                 yield $strike;
             }
         }
-
-        return 'stopped';
     }
 
     private function strike(string $payload, array &$seen, float $now): ?Strike
