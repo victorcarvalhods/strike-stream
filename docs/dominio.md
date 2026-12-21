@@ -49,7 +49,7 @@ classDiagram
 
 `App\Domain\Aggregate\Strike` é o único aggregate. É imutável (`readonly`): um raio não muda depois de registrado. Guarda o `id`, as coordenadas do raio, o instante e a lista de detecções.
 
-- O `id` é um UUIDv7, gerado no domínio na criação do raio ([ADR 0005](adr/0005-identificadores-uuidv7.md)).
+- O `id` é um UUIDv7, gerado no domínio na criação do raio, com o `occurredAt` como horário ([ADR 0005](adr/0005-identificadores-uuidv7.md)).
 - O instante é um `DateTimeImmutable` em UTC, com microssegundos. O banco guarda milissegundos ([ADR 0010](adr/0010-datas-em-utc.md)).
 - Um raio pode ter zero detecções. O feed real traz de 10 a 40.
 - O raio não registra eventos de domínio. Quando precisar, eles seguem a [ADR 0007](adr/0007-eventos-de-dominio-sincronos.md).
@@ -75,9 +75,9 @@ Envolve a string do identificador. A geração fica atrás de `UuidGeneratorInte
 
 | Classe | Método | Uso |
 |---|---|---|
-| `StrikeFactory` | `create(latitude, longitude, occurredAt, detections = [])` | Cria um raio novo e gera o `id`. Usado na captura. |
+| `StrikeFactory` | `create(latitude, longitude, occurredAt, detections = [])` | Cria um raio novo e gera o `id` com `occurredAt` como horário. Usado na captura. |
 | `StrikeFactory` | `reconstitute(id, latitude, longitude, occurredAt, detections)` | Remonta um raio que já existe, com o `id` dele. Usado ao ler a fila. |
-| `UuidFactory` | `create()` | Gera um `Uuid` pelo `UuidGeneratorInterface`. |
+| `UuidFactory` | `create(occurredAt)` | Gera um `Uuid` pelo `UuidGeneratorInterface`, com `occurredAt` como horário. |
 
 As detecções entram como arrays com `station_id`, `latitude`, `longitude` e `time_offset_ns`, e a factory as converte em `Detection`. As factories são o único lugar que instancia o aggregate e seus value objects.
 
@@ -89,7 +89,7 @@ As detecções entram como arrays com `station_id`, `latitude`, `longitude` e `t
 | `DatabaseRepositoryInterface` | repositório | `isAvailable(): bool` | `CassandraDatabaseRepository` |
 | `StrikeFeedInterface` | gateway | `strikes(): iterable` | `BlitzortungStrikeFeed` |
 | `StrikeQueueInterface` | gateway | `push(Strike)` | `RedisStrikeQueue` |
-| `UuidGeneratorInterface` | gateway | `generate(): string` | `RamseyUuidGenerator` |
+| `UuidGeneratorInterface` | gateway | `generate(occurredAt): string` | `RamseyUuidGenerator` |
 
 Um método novo numa dessas interfaces é aceito quando um caso de uso precisa dele. Mudar uma classe existente do domínio exige mudança de regra de negócio, ou um bug nela ([ADR 0017](adr/0017-estabilidade-do-dominio.md)).
 

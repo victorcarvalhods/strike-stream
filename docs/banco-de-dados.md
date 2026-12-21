@@ -37,7 +37,7 @@ CREATE INDEX strikes_stations_idx ON strikes (stations) USING 'sai';
 
 | Coluna | Tipo | Conteúdo |
 |---|---|---|
-| `id` | `uuid` | UUIDv7 do raio, gerado na captura. Chave de partição. |
+| `id` | `uuid` | UUIDv7 do raio, com o `occurred_at` como horário. Chave de partição. |
 | `latitude`, `longitude` | `double` | Posição do raio em graus. Sem índice. |
 | `occurred_at` | `timestamp` | Instante do raio em UTC. O Cassandra guarda milissegundos e trunca o resto. |
 | `detections` | `text` | JSON com as estações que detectaram o raio. Ver o formato abaixo. |
@@ -90,7 +90,7 @@ LIMIT ?;
 - Para um retângulo, a aplicação calcula as células com `Geohash::cover()`, faz uma consulta por célula e descarta os raios fora do retângulo pela latitude e longitude, já que as células passam da borda.
 - Várias células ou várias estações viram uma consulta por valor. Não foi verificado se o SAI do 5.0 aceita `IN` ou `OR` nessas colunas.
 - A consulta por `id` usa a chave de partição: `SELECT ... FROM strikes WHERE id = ?`.
-- O horário dentro do `id` (UUIDv7) não serve para filtrar por data: o `id` é a chave de partição, o CQL não extrai o horário de um UUIDv7, e esse horário é o da captura, não o do raio.
+- O horário dentro do `id` (UUIDv7) não serve para filtrar por data: o `id` é a chave de partição e o CQL não extrai o horário de um UUIDv7. Nos raios gravados antes da mudança que usou `occurred_at` no `id`, esse horário é o da captura, não o do raio.
 
 A API de consulta ainda não existe. Quando for criada, os limites são: intervalo máximo de 7 dias, `LIMIT` obrigatório e filtro final pela latitude e longitude. Ler mais de uma página exige rever a [ADR 0020](adr/0020-acesso-a-dados-com-cassandra.md).
 
