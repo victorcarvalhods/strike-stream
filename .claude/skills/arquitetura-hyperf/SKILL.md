@@ -1,6 +1,6 @@
 ---
 name: arquitetura-hyperf
-description: Arquitetura DDD + Hexagonal do strike-stream sobre o Hyperf. Use ao criar, mover, renomear ou revisar qualquer classe em app/, ao implementar uma funcionalidade, ao criar casos de uso, eventos, listeners, comandos ou processos, ou ao decidir em qual camada um código deve ficar. Neste projeto, substitui a skill arquitetura-ddd-hexagonal.
+description: Arquitetura DDD + Hexagonal do strike-stream sobre o Hyperf. Use ao criar, mover, renomear ou revisar qualquer classe em app/, ao implementar uma funcionalidade, ao criar casos de uso, eventos, listeners, comandos ou workers, ou ao decidir em qual camada um código deve ficar. Neste projeto, substitui a skill arquitetura-ddd-hexagonal.
 ---
 
 # Arquitetura do strike-stream
@@ -39,8 +39,7 @@ app/
     │   ├── Response/
     │   ├── Middleware/{Regra}Middleware.php
     │   └── Exception/Handler/{Nome}ExceptionHandler.php
-    ├── Console/Command/{Ação}Command.php
-    └── Process/{Nome}Process.php
+    └── Console/Command/{Ação}Command.php
 config/                  # rotas, injeção de dependências e registros
 database/migrations/ e database/reverts/ (Flyway, ADR 0021)
 test/Cases/{Unit,Integration}/
@@ -122,7 +121,7 @@ final class StoreStrike
 - Faz uma ação completa. Buscar, aplicar a regra, salvar e publicar eventos são passos dela, não casos de uso separados.
 - Só `execute()` é público, e nenhum parâmetro escolhe entre comportamentos.
 - Usa os repositórios diretamente. Repetir uma sequência curta de chamadas é aceito.
-- Não abre transação, não registra log e não formata saída.
+- Não registra log e não formata saída.
 - Se houver eventos, publica-os depois de salvar, por uma interface em `Domain/Gateway` (ADR 0007).
 
 Um caso de uso só chama outro se todas as condições forem verdadeiras:
@@ -132,7 +131,7 @@ Um caso de uso só chama outro se todas as condições forem verdadeiras:
 3. Usa o outro sem alterá-lo.
 4. O outro não chama um terceiro.
 
-Cada um grava a própria transação: se o segundo falhar, o primeiro permanece gravado. Se isso for inaceitável, não componha. Regra de negócio comum vai para o domínio, nunca para um caso de uso compartilhado.
+Não há transação entre eles: se o segundo falhar, o que o primeiro gravou permanece. Se isso for inaceitável, não componha. Regra de negócio comum vai para o domínio, nunca para um caso de uso compartilhado.
 
 ## Hyperf
 
@@ -144,7 +143,6 @@ Cada um grava a própria transação: se o segundo falhar, o primeiro permanece 
 | controller e rota | `config/routes.php` |
 | listener | `config/autoload/listeners.php` |
 | comando | `config/autoload/commands.php` |
-| processo | `config/autoload/processes.php` |
 | middleware global | `config/autoload/middlewares.php` |
 | exception handler | `config/autoload/exceptions.php` |
 | aspect | `config/autoload/aspects.php` |
@@ -156,8 +154,9 @@ return [
 ```
 
 - Classe sem registro não gera erro: só não executa. Confira depois de criar.
-- `gen:listener`, `gen:command` e `gen:process` geram annotations. Remova-as e registre a classe.
+- `gen:listener` e `gen:command` geram annotations. Remova-as e registre a classe.
 - `env()` só aparece em `config/`.
+- Workers são commands, cada um num serviço do Docker Compose. Não use processos do Hyperf (ADR 0023).
 
 ### Corrotinas (ADR 0004)
 
