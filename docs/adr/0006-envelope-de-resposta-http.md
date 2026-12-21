@@ -1,4 +1,4 @@
-# ADR 0007: Envelope de resposta HTTP
+# ADR 0006: Envelope de resposta HTTP
 
 - **Status:** Aceita
 - **Data:** 2026-12-20

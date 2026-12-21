@@ -1,4 +1,4 @@
-# ADR 0018: Configuração em arquivos, sem annotations
+# ADR 0015: Configuração em arquivos, sem annotations
 
 - **Status:** Aceita
 - **Data:** 2026-12-20

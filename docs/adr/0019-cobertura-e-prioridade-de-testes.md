@@ -1,13 +1,11 @@
-# ADR 0023: Prioridade de testes unitários e cobertura mínima
+# ADR 0019: Prioridade de testes unitários e cobertura mínima
 
 - **Status:** Aceita
 - **Data:** 2026-12-20
 
-Substitui a [ADR 0013](0013-estrategia-de-testes.md).
-
 ## Contexto
 
-A ADR 0013 não definia prioridade entre os tipos de teste nem meta de cobertura. Testes unitários são rápidos e não dependem de infraestrutura, e um limite verificado automaticamente impede que código sem teste entre aos poucos.
+Testes unitários são rápidos e não dependem de infraestrutura, e um limite verificado automaticamente impede que código sem teste entre aos poucos.
 
 ## Decisão
 
@@ -32,7 +30,7 @@ Um comportamento é testado em `test/Cases/Unit`, sempre que possível. Um teste
 Os testes unitários cobrem no mínimo **80% das linhas de todo o `app/`**. Testes de integração não contam.
 
 - O limite fica em `test/check-coverage.php`, e `composer test:unit` falha abaixo dele.
-- Cobertura é o mínimo exigido, não o objetivo. A [ADR 0019](0019-simplicidade.md) continua valendo: não escrever testes sem valor para atingir o número.
+- Cobertura é o mínimo exigido, não o objetivo. A [ADR 0016](0016-simplicidade.md) continua valendo: não escrever testes sem valor para atingir o número.
 - Se faltar cobertura, testar um comportamento ainda desprotegido ou remover código sem uso.
 - Não reduzir o limite, excluir arquivos da medição nem usar `@codeCoverageIgnore` sem autorização do usuário.
 
@@ -56,4 +54,4 @@ O workflow `.github/workflows/ci.yml` roda em pull requests e na `main`, com os 
 
 ## Pendente
 
-- O CI só roda depois que o repositório tiver um remoto no GitHub. Para impedir o merge com falha, é preciso exigir os dois jobs na proteção da `main`.
+- Para impedir o merge com falha, é preciso exigir os dois jobs na proteção da `main`.

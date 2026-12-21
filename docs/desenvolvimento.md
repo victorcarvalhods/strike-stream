@@ -1,6 +1,6 @@
 # Desenvolvimento
 
-Guia para preparar o ambiente, rodar os testes e contribuir. Tudo roda em Docker: não é preciso ter PHP, Composer, Cassandra ou Redis na máquina ([ADR 0004](adr/0004-ambiente-em-docker.md)).
+Guia para preparar o ambiente, rodar os testes e contribuir. Tudo roda em Docker: não é preciso ter PHP, Composer, Cassandra ou Redis na máquina ([ADR 0003](adr/0003-ambiente-em-docker.md)).
 
 ## Requisitos
 
@@ -92,7 +92,7 @@ Ficam no `.env`. Os valores do `.env.example` servem para o ambiente local.
 | Unitária | `./hf test:unit` | Domínio, casos de uso e as decisões e conversões da `Infrastructure` e da `Presentation`, sem I/O |
 | Integração | `./hf test:integration` | Consultas e migrations no Cassandra, fila no Redis, rotas HTTP e registros |
 
-- Os testes unitários são a prioridade. A integração fica para o que o unitário não prova ([ADR 0023](adr/0023-cobertura-e-prioridade-de-testes.md)).
+- Os testes unitários são a prioridade. A integração fica para o que o unitário não prova ([ADR 0019](adr/0019-cobertura-e-prioridade-de-testes.md)).
 - `composer test:unit` falha se a cobertura de linhas de `app/` ficar abaixo de 80% (`test/check-coverage.php`). Não reduza o limite nem exclua arquivos sem acordo.
 - A integração usa o keyspace `strike_stream_test` e o banco 1 do Redis. O `./hf test:integration` recria o keyspace com o `flyway-test` antes de rodar.
 - Os loops infinitos dos workers e do feed são interrompidos nos testes por `HyperfTest\Support\StopLoop`, lançada pelos dublês.
@@ -106,32 +106,32 @@ Antes de abrir um pull request:
 ./hf check
 ```
 
-Isso roda `composer cs-fix`, `composer analyse` e os testes ([ADR 0014](adr/0014-qualidade-de-codigo.md)). O CI, em `.github/workflows/ci.yml`, roda o mesmo em cada pull request e em cada push na `main`: estilo em modo `--dry-run`, PHPStan, testes unitários com cobertura, migrations, testes de integração e uma reversão seguida de nova aplicação da última migration.
+Isso roda `composer cs-fix`, `composer analyse` e os testes ([ADR 0011](adr/0011-qualidade-de-codigo.md)). O CI, em `.github/workflows/ci.yml`, roda o mesmo em cada pull request e em cada push na `main`: estilo em modo `--dry-run`, PHPStan, testes unitários com cobertura, migrations, testes de integração e uma reversão seguida de nova aplicação da última migration.
 
 ## Convenções
 
 As regras completas estão no [CLAUDE.md](../CLAUDE.md) e nas [ADRs](adr/README.md). As principais:
 
 - **Camadas:** `Domain` e `Application` não usam nada do Hyperf. Ver [arquitetura.md](arquitetura.md).
-- **Sem annotations do Hyperf.** Dependências, commands, rotas e listeners são registrados em `config/` ([ADR 0018](adr/0018-configuracao-sem-annotations.md)).
-- **Sem comentários nem PHPDoc**, salvo decisão importante que precise estar no código ([ADR 0017](adr/0017-comentarios-no-codigo.md)).
-- **Código mais simples:** validação só nas fronteiras e nas invariantes do domínio, sem helpers de uso único nem abstrações para casos hipotéticos ([ADR 0019](adr/0019-simplicidade.md)).
-- **Casos de uso:** uma ação completa por classe, só com `execute()` público ([ADR 0022](adr/0022-casos-de-uso.md)).
-- **Domínio estável:** classes existentes de `app/Domain` só mudam por regra de negócio ou bug ([ADR 0021](adr/0021-estabilidade-do-dominio.md)).
-- **Classes do container sem estado mutável:** dados de requisição vão por parâmetro ([ADR 0005](adr/0005-estado-e-corrotinas.md)).
-- **CQL só em `app/Infrastructure/Persistence`**, com valores por binding ([ADR 0026](adr/0026-acesso-a-dados-com-cassandra.md)).
-- **HTTP:** rotas sob `/v1`, respostas no envelope `data`, `error`, `meta`, com o status correto. `/health` é a exceção ([ADR 0007](adr/0007-envelope-de-resposta-http.md), [ADR 0009](adr/0009-rotas-e-versionamento.md)).
-- **Logs** na saída padrão, só em `Infrastructure` e `Presentation` ([ADR 0016](adr/0016-logs.md)).
+- **Sem annotations do Hyperf.** Dependências, commands, rotas e listeners são registrados em `config/` ([ADR 0015](adr/0015-configuracao-sem-annotations.md)).
+- **Sem comentários nem PHPDoc**, salvo decisão importante que precise estar no código ([ADR 0014](adr/0014-comentarios-no-codigo.md)).
+- **Código mais simples:** validação só nas fronteiras e nas invariantes do domínio, sem helpers de uso único nem abstrações para casos hipotéticos ([ADR 0016](adr/0016-simplicidade.md)).
+- **Casos de uso:** uma ação completa por classe, só com `execute()` público ([ADR 0018](adr/0018-casos-de-uso.md)).
+- **Domínio estável:** classes existentes de `app/Domain` só mudam por regra de negócio ou bug ([ADR 0017](adr/0017-estabilidade-do-dominio.md)).
+- **Classes do container sem estado mutável:** dados de requisição vão por parâmetro ([ADR 0004](adr/0004-estado-e-corrotinas.md)).
+- **CQL só em `app/Infrastructure/Persistence`**, com valores por binding ([ADR 0020](adr/0020-acesso-a-dados-com-cassandra.md)).
+- **HTTP:** rotas sob `/v1`, respostas no envelope `data`, `error`, `meta`, com o status correto. `/health` é a exceção ([ADR 0006](adr/0006-envelope-de-resposta-http.md), [ADR 0008](adr/0008-rotas-e-versionamento.md)).
+- **Logs** na saída padrão, só em `Infrastructure` e `Presentation` ([ADR 0013](adr/0013-logs.md)).
 
 ## Git
 
-- Trunk-based: branches curtas a partir da `main`, com nomes como `feat/store-strike`, integradas por pull request ([ADR 0015](adr/0015-fluxo-git.md)).
+- Trunk-based: branches curtas a partir da `main`, com nomes como `feat/store-strike`, integradas por pull request ([ADR 0012](adr/0012-fluxo-git.md)).
 - Commits em inglês, no padrão [Conventional Commits](https://www.conventionalcommits.org): `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci` e `chore`.
 - Cada commit trata de um assunto e mantém os testes passando.
 
 ## Decisões novas
 
-Para mudar um padrão, crie uma ADR nova a partir de [docs/adr/template.md](adr/template.md), seguindo a [ADR 0001](adr/0001-registrar-decisoes-em-adrs.md), e atualize a tabela em [docs/adr/README.md](adr/README.md).
+O que vira ADR, e como mudar ou remover uma, está na [ADR 0001](adr/0001-registrar-decisoes-em-adrs.md). Para uma nova, parta de [docs/adr/template.md](adr/template.md) e atualize a tabela em [docs/adr/README.md](adr/README.md).
 
 ## Assistentes de IA
 

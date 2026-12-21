@@ -33,7 +33,7 @@ O `/health` não verifica o Redis nem os workers. Para eles, use os logs e a fil
 
 ## Logs
 
-Todos os serviços escrevem na saída padrão ([ADR 0016](adr/0016-logs.md)). Em `APP_ENV=dev`, o formato é texto em nível `debug`. Em `prod`, é JSON em nível `info`.
+Todos os serviços escrevem na saída padrão ([ADR 0013](adr/0013-logs.md)). Em `APP_ENV=dev`, o formato é texto em nível `debug`. Em `prod`, é JSON em nível `info`.
 
 ```bash
 ./hf logs capture
@@ -84,7 +84,7 @@ docker compose exec redis redis-cli XPENDING lightning-events strike-storage
 | `lag` no `XINFO GROUPS` | Perto de zero | Crescendo: o `store` está parado ou mais lento que a captura |
 | `pending` | 0, ou o tamanho de um lote durante o processamento | Parado acima de zero: o `store` cai antes de confirmar |
 
-Como cada mensagem gravada é apagada com `XACKDEL`, o `XLEN` é o número de raios que ainda faltam gravar ([ADR 0032](adr/0032-excluir-mensagens-gravadas-com-xackdel.md)).
+Como cada mensagem gravada é apagada com `XACKDEL`, o `XLEN` é o número de raios que ainda faltam gravar ([ADR 0022](adr/0022-fila-de-raios-com-redis-streams.md)). A atualização do Redis 7 para o 8 lê os dados existentes, mas o caminho inverso não é garantido.
 
 ### Redis Insight
 
@@ -161,4 +161,4 @@ Ainda não está pronto para produção:
 - Replicação, autenticação e TLS no Cassandra.
 - Remoção de `hyperf/process` do `composer.json`.
 
-Essas pendências estão nas ADRs [0026](adr/0026-acesso-a-dados-com-cassandra.md), [0029](adr/0029-fila-de-raios-com-redis-streams.md) e [0030](adr/0030-workers-como-commands.md).
+Essas pendências estão nas ADRs [0020](adr/0020-acesso-a-dados-com-cassandra.md), [0022](adr/0022-fila-de-raios-com-redis-streams.md) e [0023](adr/0023-workers-como-commands.md).

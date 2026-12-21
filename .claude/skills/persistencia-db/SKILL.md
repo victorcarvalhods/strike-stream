@@ -5,16 +5,16 @@ description: Persistência no strike-stream com Cassandra, por CQL em app/Infras
 
 # Persistência no strike-stream
 
-Motivos nas ADRs 0005 (estado), 0006 (UUIDv7), 0012 (UTC), 0026 (Cassandra) e 0027 (Flyway).
+Motivos nas ADRs 0004 (estado), 0005 (UUIDv7), 0010 (UTC), 0020 (Cassandra) e 0021 (Flyway).
 
 ## Regras
 
 - O banco é Cassandra. O acesso é por `CassandraConnection::execute(string $cql, array $arguments = [])`, recebido pelo construtor do repositório.
 - CQL só em `app/Infrastructure/Persistence`. O CQL é fixo, e os valores vão por binding (`?`). Nunca concatene valor no texto da consulta.
 - Sem models e sem query builder do Hyperf.
-- **Uma página por consulta.** `execute()` lê só a primeira página do resultado. Consulta que pode passar de uma página exige nova ADR.
+- **Uma página por consulta.** `execute()` lê só a primeira página do resultado. Consulta que pode passar de uma página exige rever a ADR 0020.
 - **Um aggregate por partição.** Não há transação entre partições. Uma linha é gravada de forma atômica.
-- **Modele a tabela pela consulta.** Consulta sem chave de partição, como `ALLOW FILTERING`, não existe no projeto. Cada consulta nova pede uma tabela própria.
+- **Modele a tabela pela consulta.** Cada consulta nova pede uma tabela própria, com acesso pela chave de partição. A exceção são os índices SAI de `strikes`, sempre com intervalo em `occurred_at`. `ALLOW FILTERING` não existe no projeto.
 - O repositório devolve objetos do domínio, pelas factories, ou arrays. Nenhum tipo do driver (`Cassandra\Uuid`, `Cassandra\Timestamp`, `Cassandra\Rows`) sai da `Infrastructure`.
 
 ## Tipos
@@ -78,7 +78,7 @@ docker compose run --rm flyway-test
 ```
 
 - Uma alteração de esquema por arquivo. Migration aplicada em ambiente compartilhado não é editada: crie outra.
-- Não use `gen:migration` nem `bin/hyperf.php migrate`. Veja a [ADR 0027](../../../docs/adr/0027-flyway-com-cassandra.md).
+- Não use `gen:migration` nem `bin/hyperf.php migrate`. Veja a [ADR 0021](../../../docs/adr/0021-flyway-com-cassandra.md).
 - Os keyspaces `strike_stream` e `strike_stream_test` são criados pelo serviço `cassandra-init`. Não os crie em migration.
 
 ## Testes

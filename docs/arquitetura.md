@@ -23,7 +23,7 @@ Três processos rodam a mesma imagem, cada um no seu serviço do Docker Compose:
 | `capture` | `php bin/hyperf.php strikes:capture` | Lê o WebSocket da Blitzortung e publica cada raio na fila. |
 | `store` | `php bin/hyperf.php strikes:store` | Consome a fila e grava cada raio no Cassandra. |
 
-A fila separa a captura do armazenamento. A captura continua quando o Cassandra está fora, e um raio já capturado fica na fila até ser gravado ([ADR 0029](adr/0029-fila-de-raios-com-redis-streams.md)).
+A fila separa a captura do armazenamento. A captura continua quando o Cassandra está fora, e um raio já capturado fica na fila até ser gravado ([ADR 0022](adr/0022-fila-de-raios-com-redis-streams.md)).
 
 ## Camadas
 
@@ -54,7 +54,7 @@ flowchart TB
 | `StrikeQueueInterface` | `RedisStrikeQueue` |
 | `UuidGeneratorInterface` | `RamseyUuidGenerator` |
 
-Nada é registrado por annotation. Commands, rotas, listeners e handlers ficam em `config/` ([ADR 0018](adr/0018-configuracao-sem-annotations.md)).
+Nada é registrado por annotation. Commands, rotas, listeners e handlers ficam em `config/` ([ADR 0015](adr/0015-configuracao-sem-annotations.md)).
 
 ## Fluxo de captura
 
@@ -100,13 +100,13 @@ sequenceDiagram
     end
 ```
 
-- A mensagem só é confirmada e apagada do stream depois de gravada, com `XACKDEL` ([ADR 0032](adr/0032-excluir-mensagens-gravadas-com-xackdel.md)). Se o command cair no meio, a mensagem continua pendente e é lida de novo quando ele voltar: a entrega é **ao menos uma vez**. A tabela usa o `id` como chave, então gravar duas vezes não duplica linha.
+- A mensagem só é confirmada e apagada do stream depois de gravada, com `XACKDEL` ([ADR 0022](adr/0022-fila-de-raios-com-redis-streams.md)). Se o command cair no meio, a mensagem continua pendente e é lida de novo quando ele voltar: a entrega é **ao menos uma vez**. A tabela usa o `id` como chave, então gravar duas vezes não duplica linha.
 - Uma mensagem que não pode ser remontada (JSON inválido, campo faltando, coordenada inválida ou entrada já removida pelo `MAXLEN`) é registrada em log como `warning`, confirmada e apagada, para não travar a fila.
 - Uma falha ao gravar no Cassandra derruba o command. O Docker o reinicia (`restart: unless-stopped`), e a mensagem volta como pendente.
 
 ## Fluxo HTTP
 
-`GET /health` chama `CheckHealth`, que consulta `system.local` no Cassandra. Responde `200` com `{"database": true}` ou `503` com `{"database": false}`. É a única rota sem `/v1` e sem o envelope `data`, `error`, `meta` ([ADR 0007](adr/0007-envelope-de-resposta-http.md), [ADR 0009](adr/0009-rotas-e-versionamento.md)).
+`GET /health` chama `CheckHealth`, que consulta `system.local` no Cassandra. Responde `200` com `{"database": true}` ou `503` com `{"database": false}`. É a única rota sem `/v1` e sem o envelope `data`, `error`, `meta` ([ADR 0006](adr/0006-envelope-de-resposta-http.md), [ADR 0008](adr/0008-rotas-e-versionamento.md)).
 
 Erros de qualquer rota passam pelo `AppExceptionHandler`, que responde no envelope:
 
@@ -118,9 +118,9 @@ As rotas novas ficam em `config/routes.php`, sob `/v1`.
 
 ## Concorrência e estado
 
-- O servidor HTTP roda com corrotinas do Swoole. O container entrega a mesma instância de cada classe a todas as requisições, então nenhuma classe do container guarda dado de requisição ([ADR 0005](adr/0005-estado-e-corrotinas.md)).
+- O servidor HTTP roda com corrotinas do Swoole. O container entrega a mesma instância de cada classe a todas as requisições, então nenhuma classe do container guarda dado de requisição ([ADR 0004](adr/0004-estado-e-corrotinas.md)).
 - Os commands rodam dentro de uma corrotina (`$coroutine = true`, padrão do Hyperf), com os hooks do Swoole ligados. `usleep`, o WebSocket e o Redis suspendem só a corrotina.
-- O Cassandra é chamado com `executeAsync()->get()`, que suspende só a corrotina. `execute()` bloquearia o worker inteiro ([ADR 0026](adr/0026-acesso-a-dados-com-cassandra.md)).
+- O Cassandra é chamado com `executeAsync()->get()`, que suspende só a corrotina. `execute()` bloquearia o worker inteiro ([ADR 0020](adr/0020-acesso-a-dados-com-cassandra.md)).
 
 ## Garantias e limites conhecidos
 
@@ -132,7 +132,7 @@ As rotas novas ficam em `config/routes.php`, sob `/v1`.
 | Reinício do `capture` | A deduplicação fica na memória. O feed reenvia o histórico recente, e esses raios ganham `id` novos, gerando linhas repetidas no Cassandra. Por isso a captura roda em uma única instância. |
 | Queda do Redis sem AOF | A persistência do Redis não está configurada. Raios gravados depois do último snapshot podem se perder. |
 
-As pendências estão registradas nas ADRs [0029](adr/0029-fila-de-raios-com-redis-streams.md) e [0030](adr/0030-workers-como-commands.md).
+As pendências estão registradas nas ADRs [0022](adr/0022-fila-de-raios-com-redis-streams.md) e [0023](adr/0023-workers-como-commands.md).
 
 ## Onde fica cada coisa
 

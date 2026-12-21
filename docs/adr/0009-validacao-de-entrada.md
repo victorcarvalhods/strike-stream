@@ -1,4 +1,4 @@
-# ADR 0010: Validação de entrada
+# ADR 0009: Validação de entrada
 
 - **Status:** Aceita
 - **Data:** 2026-12-20
@@ -17,12 +17,12 @@ Separar formato de regra de negócio.
 | Value objects e aggregates | regras que valem sempre | latitude entre -90 e 90 |
 
 - Casos de uso não repetem validação de formato.
-- O `FormRequest` não consulta o banco. Unicidade e existência são verificadas no caso de uso e garantidas por constraint.
-- As duas falhas resultam em 422, no formato da [ADR 0007](0007-envelope-de-resposta-http.md).
+- O `FormRequest` não consulta o banco. Unicidade e existência são verificadas no caso de uso e garantidas no banco com `IF NOT EXISTS`, quando necessário.
+- As duas falhas resultam em 422, no formato da [ADR 0006](0006-envelope-de-resposta-http.md).
 
 ## Consequências
 
-- O domínio é válido também quando chamado por comandos e processos.
+- O domínio é válido também quando chamado por commands.
 - O cliente recebe todos os erros de formato de uma vez, mas os de domínio um por vez.
 
 ## Pendente

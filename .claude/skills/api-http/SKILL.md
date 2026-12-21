@@ -5,7 +5,7 @@ description: Endpoints HTTP do strike-stream em Hyperf, com rotas em config/rout
 
 # API HTTP do strike-stream
 
-Motivos nas ADRs 0007 (envelope), 0009 (rotas e versões) e 0010 (validação).
+Motivos nas ADRs 0006 (envelope), 0008 (rotas e versões) e 0009 (validação).
 
 ## Fluxo
 
@@ -79,7 +79,7 @@ Converte objetos do domínio ou arrays no formato da API. Datas saem em ISO 8601
 
 ## Testes
 
-Teste controllers, resources e handlers primeiro em `test/Cases/Unit/Presentation`, instanciando as classes. Eles contam para os 80% de cobertura (ADR 0023).
+Teste controllers, resources e handlers primeiro em `test/Cases/Unit/Presentation`, instanciando as classes. Eles contam para os 80% de cobertura (ADR 0019).
 
 Em `test/Cases/Integration`, com `Hyperf\Testing\TestCase`, teste só a rota e o que depende do framework:
 

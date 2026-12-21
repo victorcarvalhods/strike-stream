@@ -1,6 +1,6 @@
 # Tecnologias
 
-Tudo roda em Docker. Na máquina só são necessários o Docker e o Docker Compose ([ADR 0004](adr/0004-ambiente-em-docker.md)). As versões abaixo vêm do `composer.lock`, do `Dockerfile` e do `docker-compose.yml`.
+Tudo roda em Docker. Na máquina só são necessários o Docker e o Docker Compose ([ADR 0003](adr/0003-ambiente-em-docker.md)). As versões abaixo vêm do `composer.lock`, do `Dockerfile` e do `docker-compose.yml`.
 
 ## Aplicação
 
@@ -12,27 +12,27 @@ Tudo roda em Docker. Na máquina só são necessários o Docker e o Docker Compo
 | `hyperf/command` | 3.2.6 | Os workers `strikes:capture` e `strikes:store`. |
 | `hyperf/redis` | 3.2.0 | Cliente Redis com pool de conexões. |
 | `hyperf/websocket-client` | 3.2.0 | Cliente WebSocket com corrotinas, usado no feed da Blitzortung. |
-| `ramsey/uuid` | 4.10.0 | Geração de UUIDv7 ([ADR 0028](adr/0028-geracao-de-uuidv7-com-ramsey.md)). |
-| Monolog | 3.14.0 | Logs na saída padrão, em texto no desenvolvimento e JSON em produção ([ADR 0016](adr/0016-logs.md)). |
+| `ramsey/uuid` | 4.10.0 | Geração de UUIDv7 ([ADR 0005](adr/0005-identificadores-uuidv7.md)). |
+| Monolog | 3.14.0 | Logs na saída padrão, em texto no desenvolvimento e JSON em produção ([ADR 0013](adr/0013-logs.md)). |
 | Extensão `cassandra` | `he4rt/scylladb-php-driver` v1.5.1 | Driver nativo do Cassandra, compilado no `Dockerfile` com suporte a Swoole e o backend `cassandra` (driver C++ da DataStax). |
 
-`hyperf/process` ainda está no `composer.json`, mas nenhum processo do Hyperf é usado. A remoção está pendente ([ADR 0030](adr/0030-workers-como-commands.md)).
+`hyperf/process` ainda está no `composer.json`, mas nenhum processo do Hyperf é usado. A remoção está pendente ([ADR 0023](adr/0023-workers-como-commands.md)).
 
 ## Dados
 
 | Tecnologia | Versão | Para quê |
 |---|---|---|
 | Apache Cassandra | 5.0 | Banco principal. Guarda os raios na tabela `strikes`. Ver [banco-de-dados.md](banco-de-dados.md). |
-| Índices SAI | Cassandra 5.0 | Consultas por data, geohash e estação sem chave de partição ([ADR 0031](adr/0031-indices-sai-para-consultas-de-strikes.md)). |
+| Índices SAI | Cassandra 5.0 | Consultas por data, geohash e estação sem chave de partição ([ADR 0020](adr/0020-acesso-a-dados-com-cassandra.md)). |
 | Redis | 8.12 (`redis:8.12-alpine`) | Fila entre captura e armazenamento, num Redis Stream. O pool `default` fica para o cache do Hyperf. |
-| Flyway | 13.15.0 | Migrations CQL do Cassandra ([ADR 0027](adr/0027-flyway-com-cassandra.md)). |
+| Flyway | 13.15.0 | Migrations CQL do Cassandra ([ADR 0021](adr/0021-flyway-com-cassandra.md)). |
 
 ## Por que estas escolhas
 
 - **Hyperf com Swoole:** o feed da Blitzortung é uma conexão longa, e a gravação no Cassandra e a fila são I/O constante. Com corrotinas, um único processo atende tudo isso sem bloquear. O Hyperf traz pools e injeção de dependências prontos para esse modelo.
-- **Cassandra:** a carga é quase só escrita, contínua, de dados que não mudam depois de gravados (série temporal). O Cassandra escreve rápido, escala adicionando nós e tem TTL e compactação por janela de tempo, caso a retenção seja definida ([ADR 0026](adr/0026-acesso-a-dados-com-cassandra.md)).
-- **Redis Streams, e não listas nem `hyperf/async-queue`:** o stream tem grupos de consumo, pendências e confirmação. Um raio só sai da fila depois de gravado, com `XACKDEL`, que confirma e apaga a entrada numa operação só e exige Redis 8.2 ou mais novo ([ADR 0032](adr/0032-excluir-mensagens-gravadas-com-xackdel.md)). O `async-queue` usa listas sem confirmação real e só consome por processo do Hyperf ([ADR 0029](adr/0029-fila-de-raios-com-redis-streams.md), [ADR 0030](adr/0030-workers-como-commands.md)).
-- **Commands, e não processos do Hyperf:** cada worker é um container próprio, reiniciado pelo Docker, e os loops não dependem do ciclo de vida do servidor HTTP ([ADR 0030](adr/0030-workers-como-commands.md)).
+- **Cassandra:** a carga é quase só escrita, contínua, de dados que não mudam depois de gravados (série temporal). O Cassandra escreve rápido, escala adicionando nós e tem TTL e compactação por janela de tempo, caso a retenção seja definida ([ADR 0020](adr/0020-acesso-a-dados-com-cassandra.md)).
+- **Redis Streams, e não listas nem `hyperf/async-queue`:** o stream tem grupos de consumo, pendências e confirmação. Um raio só sai da fila depois de gravado, com `XACKDEL`, que confirma e apaga a entrada numa operação só e exige Redis 8.2 ou mais novo. O `async-queue` usa listas sem confirmação real e só consome por processo do Hyperf ([ADR 0022](adr/0022-fila-de-raios-com-redis-streams.md)).
+- **Commands, e não processos do Hyperf:** cada worker é um container próprio, reiniciado pelo Docker, e os loops não dependem do ciclo de vida do servidor HTTP ([ADR 0023](adr/0023-workers-como-commands.md)).
 - **Flyway:** migrations versionadas em CQL puro, com histórico no próprio keyspace.
 
 ## Pools de conexão
@@ -40,8 +40,8 @@ Tudo roda em Docker. Na máquina só são necessários o Docker e o Docker Compo
 | Recurso | Pool | Configuração |
 |---|---|---|
 | Redis, cache | `default` | `config/autoload/redis.php`: até 10 conexões. |
-| Redis, fila | `queue` | `config/autoload/redis.php`: até 2 conexões, `read_timeout` de 10 s, acima do `BLOCK` de 5 s do `XREADGROUP`. |
-| Cassandra | sessão persistente do driver | Uma sessão por processo, reaproveitada a cada consulta (`withPersistentSessions(true)`). Timeouts de 2 s em `config/autoload/cassandra.php`. |
+| Redis, fila | `queue` | `config/autoload/redis.php`: até 2 conexões, `read_timeout` de 10 s, acima do `BLOCK` de 5 s do `XREADGROUP`. O timeout finito impede que uma conexão meio aberta trave o `strikes:store`. |
+| Cassandra | sessão persistente do driver | Uma sessão por processo, reaproveitada a cada consulta (`withPersistentSessions(true)`). Timeouts de 2 s em `config/autoload/cassandra.php`. O `app` sobe com `ulimits.nofile` 65535, porque cada requisição simultânea usa uma conexão. |
 | WebSocket | nenhum | É uma única conexão longa. O Hyperf não oferece pool para esse cliente, e um pool não traria ganho. |
 
 ## Qualidade e testes
@@ -51,7 +51,7 @@ Tudo roda em Docker. Na máquina só são necessários o Docker e o Docker Compo
 | PHPUnit | 11.5 | `composer test:unit` e `composer test:integration` |
 | `hyperf/testing` (`co-phpunit`) | 3.2.0 | Roda os testes de integração dentro de corrotinas. |
 | Mockery | 1.6 | Dublês nos testes unitários. |
-| PCOV | o da imagem `dev` | Cobertura dos testes unitários, com mínimo de 80% em `app/` ([ADR 0023](adr/0023-cobertura-e-prioridade-de-testes.md)). |
+| PCOV | o da imagem `dev` | Cobertura dos testes unitários, com mínimo de 80% em `app/` ([ADR 0019](adr/0019-cobertura-e-prioridade-de-testes.md)). |
 | PHPStan | 2.4 | `composer analyse`, configurado em `phpstan.neon.dist`. |
 | PHP CS Fixer | 3.95 | `composer cs-fix`. |
 | `hyperf/watcher` | 3.2.2 | Reinicia o servidor HTTP ao alterar `app/` ou `config/` (`server:watch`, só no `dev`). |
@@ -70,7 +70,7 @@ Tudo roda em Docker. Na máquina só são necessários o Docker e o Docker Compo
 | Alvo do `Dockerfile` | Uso |
 |---|---|
 | `cassandra-ext` | Compila a extensão `cassandra.so`. |
-| `base` | PHP, Swoole e a extensão. Fuso do container: `America/Sao_Paulo`, mas o código grava e compara datas em UTC ([ADR 0012](adr/0012-datas-em-utc.md)). |
+| `base` | PHP, Swoole e a extensão. Fuso do container: `America/Sao_Paulo`, mas o código grava e compara datas em UTC ([ADR 0010](adr/0010-datas-em-utc.md)). |
 | `dev` | Usuário com o UID e o GID do host, PCOV e `server:watch`. Usado pelo Docker Compose. |
 | `migrations` | Flyway com as migrations embutidas. |
 | `prod` | Imagem de produção, com `php bin/hyperf.php start`. |

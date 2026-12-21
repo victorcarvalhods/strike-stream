@@ -1,4 +1,4 @@
-# ADR 0014: Qualidade de código
+# ADR 0011: Qualidade de código
 
 - **Status:** Aceita
 - **Data:** 2026-12-20
@@ -21,7 +21,7 @@ docker compose exec app composer test
 - O estilo é o do `.php-cs-fixer.php`. Não se discute formatação em revisão.
 - Todo arquivo PHP usa `declare(strict_types=1)`.
 - Classes são `final` por padrão, e propriedades, `readonly` quando não mudam.
-- Código em inglês; documentação em português. Comentários seguem a [ADR 0017](0017-comentarios-no-codigo.md).
+- Código em inglês; documentação em português. Comentários seguem a [ADR 0014](0014-comentarios-no-codigo.md).
 
 ## Alternativas
 

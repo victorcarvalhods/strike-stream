@@ -1,4 +1,4 @@
-# ADR 0017: Comentários no código
+# ADR 0014: Comentários no código
 
 - **Status:** Aceita
 - **Data:** 2026-12-20
@@ -24,5 +24,5 @@ Um comentário só entra se as três respostas forem "sim":
 ## Consequências
 
 - Nomes e tipos precisam ser claros por si.
-- O formato interno de um array não fica declarado, e isso é aceito. Não é motivo para criar uma classe ([ADR 0019](0019-simplicidade.md)).
+- O formato interno de um array não fica declarado, e isso é aceito. Não é motivo para criar uma classe ([ADR 0016](0016-simplicidade.md)).
 - O motivo das escolhas fica nas ADRs e nos commits.

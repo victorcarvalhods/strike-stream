@@ -1,4 +1,4 @@
-# ADR 0009: Rotas e versionamento da API
+# ADR 0008: Rotas e versionamento da API
 
 - **Status:** Aceita
 - **Data:** 2026-12-20

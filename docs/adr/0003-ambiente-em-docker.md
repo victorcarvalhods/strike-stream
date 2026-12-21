@@ -1,11 +1,11 @@
-# ADR 0004: Ambiente somente em Docker
+# ADR 0003: Ambiente somente em Docker
 
 - **Status:** Aceita
 - **Data:** 2026-12-20
 
 ## Contexto
 
-O projeto precisa de PHP, Swoole, MySQL e Redis em versões compatíveis, sem instalar nada disso na máquina.
+O projeto precisa de PHP, Swoole, Cassandra e Redis em versões compatíveis, sem instalar nada disso na máquina.
 
 ## Decisão
 

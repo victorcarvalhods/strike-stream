@@ -49,10 +49,10 @@ classDiagram
 
 `App\Domain\Aggregate\Strike` é o único aggregate. É imutável (`readonly`): um raio não muda depois de registrado. Guarda o `id`, as coordenadas do raio, o instante e a lista de detecções.
 
-- O `id` é um UUIDv7, gerado no domínio na criação do raio ([ADR 0006](adr/0006-identificadores-uuidv7.md)).
-- O instante é um `DateTimeImmutable` em UTC, com microssegundos. O banco guarda milissegundos ([ADR 0012](adr/0012-datas-em-utc.md)).
+- O `id` é um UUIDv7, gerado no domínio na criação do raio ([ADR 0005](adr/0005-identificadores-uuidv7.md)).
+- O instante é um `DateTimeImmutable` em UTC, com microssegundos. O banco guarda milissegundos ([ADR 0010](adr/0010-datas-em-utc.md)).
 - Um raio pode ter zero detecções. O feed real traz de 10 a 40.
-- O raio não registra eventos de domínio. Quando precisar, eles seguem a [ADR 0008](adr/0008-eventos-de-dominio-sincronos.md).
+- O raio não registra eventos de domínio. Quando precisar, eles seguem a [ADR 0007](adr/0007-eventos-de-dominio-sincronos.md).
 
 ### `Coordinates` (value object)
 
@@ -69,7 +69,7 @@ Uma estação que detectou o raio: `stationId`, `coordinates` da estação e `ti
 
 ### `Uuid` (value object)
 
-Envolve a string do identificador. A geração fica atrás de `UuidGeneratorInterface`, implementada com `ramsey/uuid` na `Infrastructure` ([ADR 0028](adr/0028-geracao-de-uuidv7-com-ramsey.md)).
+Envolve a string do identificador. A geração fica atrás de `UuidGeneratorInterface`, implementada com `ramsey/uuid` na `Infrastructure` ([ADR 0005](adr/0005-identificadores-uuidv7.md)).
 
 ## Factories
 
@@ -91,11 +91,11 @@ As detecções entram como arrays com `station_id`, `latitude`, `longitude` e `t
 | `StrikeQueueInterface` | gateway | `push(Strike)` | `RedisStrikeQueue` |
 | `UuidGeneratorInterface` | gateway | `generate(): string` | `RamseyUuidGenerator` |
 
-Um método novo numa dessas interfaces é aceito quando um caso de uso precisa dele. Mudar uma classe existente do domínio exige mudança de regra de negócio, ou um bug nela ([ADR 0021](adr/0021-estabilidade-do-dominio.md)).
+Um método novo numa dessas interfaces é aceito quando um caso de uso precisa dele. Mudar uma classe existente do domínio exige mudança de regra de negócio, ou um bug nela ([ADR 0017](adr/0017-estabilidade-do-dominio.md)).
 
 ## Casos de uso
 
-Ficam em `app/Application/UseCase`. Cada um faz uma ação completa e só tem `execute()` público ([ADR 0022](adr/0022-casos-de-uso.md)).
+Ficam em `app/Application/UseCase`. Cada um faz uma ação completa e só tem `execute()` público ([ADR 0018](adr/0018-casos-de-uso.md)).
 
 | Caso de uso | Entrada | O que faz | Quem chama |
 |---|---|---|---|

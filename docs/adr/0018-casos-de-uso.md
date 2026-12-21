@@ -1,4 +1,4 @@
-# ADR 0022: Responsabilidade e reuso de casos de uso
+# ADR 0018: Responsabilidade e reuso de casos de uso
 
 - **Status:** Aceita
 - **Data:** 2026-12-20
@@ -43,12 +43,12 @@ Se alguma condição falhar, o fluxo fica no próprio caso de uso. O outro é re
 | Ação completa | caso de uso existente, nas condições acima |
 | Sequência curta de chamadas | repetida em cada caso de uso |
 
-- Uma regra de negócio nunca é compartilhada por meio de um caso de uso: ela pertence ao domínio. Alterar uma classe de domínio existente segue a [ADR 0021](0021-estabilidade-do-dominio.md).
+- Uma regra de negócio nunca é compartilhada por meio de um caso de uso: ela pertence ao domínio. Alterar uma classe de domínio existente segue a [ADR 0017](0017-estabilidade-do-dominio.md).
 - Não criar classes base, traits ou casos de uso que existam só para serem chamados por outros.
 
-### Transações e eventos
+### Eventos
 
-Cada caso de uso chamado grava e publica os próprios eventos, conforme as ADRs [0008](0008-eventos-de-dominio-sincronos.md) e [0011](0011-transacoes.md). Se o segundo falhar, o que o primeiro gravou permanece. Quando isso não for aceitável, não compor.
+Cada caso de uso chamado grava e publica os próprios eventos, conforme a [ADR 0007](0007-eventos-de-dominio-sincronos.md). Não há transação entre eles: se o segundo falhar, o que o primeiro gravou permanece. Quando isso não for aceitável, não compor.
 
 ## Alternativas
 

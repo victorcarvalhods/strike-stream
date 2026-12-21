@@ -2,7 +2,7 @@
 
 O banco é o Apache Cassandra 5.0. A fila entre captura e armazenamento fica no Redis, descrita no fim deste documento.
 
-As regras de acesso estão nas ADRs [0026](adr/0026-acesso-a-dados-com-cassandra.md) (acesso a dados), [0027](adr/0027-flyway-com-cassandra.md) (migrations) e [0031](adr/0031-indices-sai-para-consultas-de-strikes.md) (índices de consulta).
+As decisões de acesso estão nas ADRs [0020](adr/0020-acesso-a-dados-com-cassandra.md) (acesso a dados) e [0021](adr/0021-flyway-com-cassandra.md) (migrations).
 
 ## Keyspaces
 
@@ -13,7 +13,7 @@ Criados pelo serviço `cassandra-init`, a partir de `docker/cassandra/init/keysp
 | `strike_stream` | desenvolvimento | `SimpleStrategy`, fator 1 |
 | `strike_stream_test` | testes de integração | `SimpleStrategy`, fator 1 |
 
-Produção vai precisar de `NetworkTopologyStrategy` e fator de replicação maior. Autenticação, TLS e cluster com mais de um nó ainda não foram testados ([ADR 0026](adr/0026-acesso-a-dados-com-cassandra.md)).
+Produção vai precisar de `NetworkTopologyStrategy` e fator de replicação maior. Autenticação, TLS e cluster com mais de um nó ainda não foram testados ([ADR 0020](adr/0020-acesso-a-dados-com-cassandra.md)).
 
 ## Tabela `strikes`
 
@@ -92,7 +92,7 @@ LIMIT ?;
 - A consulta por `id` usa a chave de partição: `SELECT ... FROM strikes WHERE id = ?`.
 - O horário dentro do `id` (UUIDv7) não serve para filtrar por data: o `id` é a chave de partição, o CQL não extrai o horário de um UUIDv7, e esse horário é o da captura, não o do raio.
 
-A API de consulta ainda não existe. Quando for criada, a [ADR 0031](adr/0031-indices-sai-para-consultas-de-strikes.md) define os limites: intervalo máximo de 7 dias, `LIMIT` obrigatório e filtro final pela latitude e longitude. Ler mais de uma página exige nova ADR.
+A API de consulta ainda não existe. Quando for criada, os limites são: intervalo máximo de 7 dias, `LIMIT` obrigatório e filtro final pela latitude e longitude. Ler mais de uma página exige rever a [ADR 0020](adr/0020-acesso-a-dados-com-cassandra.md).
 
 ### Custo dos índices
 
@@ -112,6 +112,7 @@ Raios gravados antes das migrations de geohash e estação não têm `geohashes`
 - O CQL fica só em `app/Infrastructure/Persistence`, sempre com valores por binding (`?`), nunca por concatenação.
 - `CassandraConnection::execute($cql, $argumentos)` abre a sessão persistente do worker e roda `executeAsync()->get()`, que suspende só a corrotina.
 - Cada consulta lê só a primeira página do resultado.
+- A sessão persistente bloqueia cerca de 60 ms no primeiro acesso de cada worker e se reconecta sozinha quando o Cassandra volta. `connectAsync()` persistente não é usado: com várias corrotinas no primeiro acesso, ele trava.
 - Os tipos do driver entram no binding: `Cassandra\Uuid`, `Cassandra\Timestamp` (segundos e microssegundos), `Cassandra\Set`.
 - A sessão não é aberta em construtor. Com o banco fora, o `/health` responde `503`, e não `500`.
 - O CQL e o tempo de cada consulta vão para o log em `debug`, no canal `sql`.
@@ -122,11 +123,17 @@ $rows = $this->connection->execute('SELECT id FROM strikes WHERE id = ?', [new U
 
 ## Migrations
 
-O esquema muda só por migrations CQL do Flyway ([ADR 0027](adr/0027-flyway-com-cassandra.md)).
+O esquema muda só por migrations CQL do Flyway ([ADR 0021](adr/0021-flyway-com-cassandra.md)).
 
 - Ficam em `database/migrations/V<data-hora UTC>__<descrição>.cql`, uma alteração de esquema por arquivo.
 - Cada uma tem a reversão em `database/reverts/U<mesma versão>__<descrição>.cql`.
 - Migration aplicada em ambiente compartilhado não é editada: a correção é uma migration nova.
+- O sufixo `.cql` vem de `FLYWAY_SQL_MIGRATION_SUFFIXES`, na imagem `migrations` e nos serviços do `docker-compose.yml`.
+- A URL do Flyway é `cassandra://cassandra:9042/<keyspace>?localdatacenter=datacenter1`, com `FLYWAY_DEFAULT_SCHEMA` no mesmo keyspace. O Flyway não cria o keyspace e falha se ele não existir.
+- Os comandos são serviços com `profiles: [tools]`, fora do `docker compose up`.
+- `docker/flyway/revert.sh` lê `flyway_schema_history` com `cqlsh`, na imagem `cassandra:5.0`, e para com erro se a consulta falhar.
+- `clean` fica bloqueado por `FLYWAY_CLEAN_DISABLED` e só é liberado em `flyway-reset` e `flyway-test`.
+- Uma migration que falha no meio pode deixar objetos criados. `repair` limpa o histórico, mas não desfaz esses objetos.
 - `php bin/hyperf.php migrate` e `gen:migration` não são usados.
 
 | Versão | Mudança |
@@ -153,7 +160,7 @@ Comandos:
 
 ## Fila no Redis
 
-A fila não é banco de dados, mas guarda raios até serem gravados ([ADR 0029](adr/0029-fila-de-raios-com-redis-streams.md), [ADR 0030](adr/0030-workers-como-commands.md), [ADR 0032](adr/0032-excluir-mensagens-gravadas-com-xackdel.md)). A configuração fica em `config/autoload/strike_queue.php`:
+A fila não é banco de dados, mas guarda raios até serem gravados ([ADR 0022](adr/0022-fila-de-raios-com-redis-streams.md)). A configuração fica em `config/autoload/strike_queue.php`:
 
 | Chave | Valor | Uso |
 |---|---|---|
@@ -179,4 +186,4 @@ Cada entrada tem um campo `strike` com este JSON:
 
 A serialização fica em `RedisStrikeQueue` e a leitura em `StoreStrikesCommand`. Mudar o formato, o nome do stream ou o do grupo quebra o que já está na fila.
 
-Depois de gravar um raio no Cassandra, o `strikes:store` confirma e apaga a entrada com `XACKDEL ... ACKED`, então o stream guarda só o que falta gravar. O `MAXLEN ~ 100000` é um limite de segurança: se o `store` ficar parado e a fila passar disso, as entradas mais antigas são descartadas mesmo sem terem sido gravadas. A persistência do Redis (AOF) ainda não está configurada.
+Depois de gravar um raio no Cassandra, o `strikes:store` confirma e apaga a entrada com `XACKDEL lightning-events strike-storage ACKED IDS 1 <id>`, então o stream guarda só o que falta gravar. O `XACKDEL` exige Redis 8.2 ou mais novo e é enviado com `rawCommand`, porque o phpredis da imagem não tem método para ele. Com a política `ACKED`, a entrada só é apagada quando todos os grupos de consumo a confirmaram. O `MAXLEN ~ 100000` é um limite de segurança: se o `store` ficar parado e a fila passar disso, as entradas mais antigas são descartadas mesmo sem terem sido gravadas. A persistência do Redis (AOF) ainda não está configurada.

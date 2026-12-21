@@ -42,7 +42,7 @@ app/
     ├── Console/Command/{Ação}Command.php
     └── Process/{Nome}Process.php
 config/                  # rotas, injeção de dependências e registros
-database/migrations/ e database/reverts/ (Flyway, ADR 0027)
+database/migrations/ e database/reverts/ (Flyway, ADR 0021)
 test/Cases/{Unit,Integration}/
 ```
 
@@ -82,9 +82,9 @@ Em repositórios e tabelas, siga também a skill `persistencia-db`. Em endpoints
 - **Factory:** único lugar com `new` para essas classes. `create()` cria e registra eventos; `reconstitute()` remonta a partir de dados salvos e não registra.
 - **Exception:** regra violada, sem status HTTP.
 
-O instante atual entra por parâmetro quando influencia uma regra. Ids são UUIDv7, gerados com PHP puro.
+O instante atual entra por parâmetro quando influencia uma regra. Ids são UUIDv7, gerados pela interface de `Domain/Gateway` (ADR 0005).
 
-### Passar dados entre camadas (ADR 0021)
+### Passar dados entre camadas (ADR 0017)
 
 1. Use a classe de domínio existente que represente os dados.
 2. Se nenhuma representar, use array.
@@ -92,13 +92,13 @@ O instante atual entra por parâmetro quando influencia uma regra. Ids são UUID
 
 Não desmonte um objeto em array no meio do caminho, nem o preencha com valores falsos para reaproveitá-lo.
 
-### Alterar o domínio (ADR 0021)
+### Alterar o domínio (ADR 0017)
 
 Altere uma classe existente em `app/Domain` somente se a tarefa pedir mudança na regra de negócio ou se houver bug nessa regra. Em qualquer outro caso, inclusive para adicionar um getter, explique a necessidade e pergunte ao usuário.
 
 Acrescentar um método a uma interface de `Repository` ou `Gateway` é permitido quando o caso de uso da tarefa precisa dele.
 
-## Casos de uso (ADR 0022)
+## Casos de uso (ADR 0018)
 
 ```php
 final class StoreStrike
@@ -123,7 +123,7 @@ final class StoreStrike
 - Só `execute()` é público, e nenhum parâmetro escolhe entre comportamentos.
 - Usa os repositórios diretamente. Repetir uma sequência curta de chamadas é aceito.
 - Não abre transação, não registra log e não formata saída.
-- Se houver eventos, publica-os depois de salvar, por uma interface em `Domain/Gateway` (ADR 0008).
+- Se houver eventos, publica-os depois de salvar, por uma interface em `Domain/Gateway` (ADR 0007).
 
 Um caso de uso só chama outro se todas as condições forem verdadeiras:
 
@@ -136,7 +136,7 @@ Cada um grava a própria transação: se o segundo falhar, o primeiro permanece 
 
 ## Hyperf
 
-### Registro em `config/`, nunca por annotation (ADR 0018)
+### Registro em `config/`, nunca por annotation (ADR 0015)
 
 | Classe | Onde registrar |
 |---|---|
@@ -159,7 +159,7 @@ return [
 - `gen:listener`, `gen:command` e `gen:process` geram annotations. Remova-as e registre a classe.
 - `env()` só aparece em `config/`.
 
-### Corrotinas (ADR 0005)
+### Corrotinas (ADR 0004)
 
 O container entrega a mesma instância a todas as requisições simultâneas.
 
@@ -182,7 +182,7 @@ O container entrega a mesma instância a todas as requisições simultâneas.
 4. Escreva o caso de uso e seu teste em `test/Cases/Unit`, com implementações falsas das interfaces.
 5. Implemente a `Infrastructure` e registre em `config/`.
 6. Exponha pela `Presentation`.
-7. Teste em `test/Cases/Unit` as decisões e conversões da `Infrastructure` e da `Presentation`. Em `test/Cases/Integration`, só consultas, rotas e registros (ADR 0023).
+7. Teste em `test/Cases/Unit` as decisões e conversões da `Infrastructure` e da `Presentation`. Em `test/Cases/Integration`, só consultas, rotas e registros (ADR 0019).
 8. Rode (o `test` falha se a cobertura unitária de `app/` ficar abaixo de 80%):
 
 ```bash

@@ -1,6 +1,6 @@
-# ADR 0012: Datas em UTC
+# ADR 0010: Datas em UTC
 
-- **Status:** Aceita, com o armazenamento alterado pela [ADR 0026](0026-acesso-a-dados-com-cassandra.md)
+- **Status:** Aceita
 - **Data:** 2026-12-20
 
 ## Contexto
@@ -21,4 +21,4 @@ Todo instante é tratado em UTC, com o fuso explícito no código.
 
 - Os dados não mudam de significado se o fuso do servidor mudar.
 - Quem apresenta a data converte para o fuso do usuário.
-- O banco guarda só milissegundos. Precisão maior exige nova ADR.
+- O banco guarda só milissegundos. Precisão maior exige rever o armazenamento.

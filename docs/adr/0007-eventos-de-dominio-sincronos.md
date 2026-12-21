@@ -1,4 +1,4 @@
-# ADR 0008: Eventos de domínio síncronos
+# ADR 0007: Eventos de domínio síncronos
 
 - **Status:** Aceita
 - **Data:** 2026-12-20

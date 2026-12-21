@@ -1,4 +1,4 @@
-# ADR 0005: Estado e corrotinas
+# ADR 0004: Estado e corrotinas
 
 - **Status:** Aceita
 - **Data:** 2026-12-20
@@ -15,7 +15,7 @@ Classes obtidas do container não têm estado mutável.
 - Dados da requisição circulam por parâmetros e retornos. Quando isso não for possível, usa-se `Hyperf\Context\Context`, apenas em `Infrastructure` e `Presentation`.
 - Não usar propriedades estáticas mutáveis, variáveis globais nem superglobais (`$_GET`, `$_SESSION`).
 - Não usar `exit` ou `die`, que encerram o worker.
-- I/O deve passar por clientes compatíveis com corrotinas (Guzzle do Hyperf, pools de `Db` e Redis).
+- I/O deve passar por clientes compatíveis com corrotinas (Guzzle do Hyperf, Cassandra com `executeAsync`, pools de Redis).
 
 Aggregates e entities podem ser mutáveis, porque são criados a cada uso e não vêm do container.
 

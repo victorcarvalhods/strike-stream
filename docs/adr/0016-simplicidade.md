@@ -1,4 +1,4 @@
-# ADR 0019: Simplicidade
+# ADR 0016: Simplicidade
 
 - **Status:** Aceita
 - **Data:** 2026-12-20
@@ -16,7 +16,7 @@ Priorizar o código mais simples, desde que a qualidade e os padrões do projeto
 - Não adicionar validações defensivas para situações já garantidas por tipos, pelo chamador ou por erros aceitáveis que aparecem logo adiante, como um `TypeError` ou uma exceção do banco de dados.
 - Manter as validações nas fronteiras do sistema: entrada do usuário, requisições HTTP, arquivos, respostas de APIs externas e dados vindos de terceiros.
 
-As invariantes do domínio, definidas na [ADR 0010](0010-validacao-de-entrada.md), são regra de negócio e não contam como validação defensiva.
+As invariantes do domínio, definidas na [ADR 0009](0009-validacao-de-entrada.md), são regra de negócio e não contam como validação defensiva.
 
 ### Funções e helpers
 
@@ -27,7 +27,7 @@ As invariantes do domínio, definidas na [ADR 0010](0010-validacao-de-entrada.md
 ### Passagem de dados
 
 - Não criar objetos de domínio nem DTOs só para transportar dados ou documentar o formato de um array.
-- A escolha entre classe de domínio existente, array e classe nova segue a [ADR 0021](0021-estabilidade-do-dominio.md).
+- A escolha entre classe de domínio existente, array e classe nova segue a [ADR 0017](0017-estabilidade-do-dominio.md).
 
 ### Testes
 
