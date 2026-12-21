@@ -128,6 +128,9 @@ As regras completas estão no [CLAUDE.md](../CLAUDE.md) e nas [ADRs](adr/README.
 - Trunk-based: branches curtas a partir da `main`, com nomes como `feat/store-strike`, integradas por pull request ([ADR 0012](adr/0012-fluxo-git.md)).
 - Commits em inglês, no padrão [Conventional Commits](https://www.conventionalcommits.org): `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci` e `chore`.
 - Cada commit trata de um assunto e mantém os testes passando.
+- A `main` não aceita push direto, force-push nem exclusão. O merge é só por squash, com o título do pull request como mensagem do commit, e exige os checks do CI verdes, a branch atualizada com a `main` e as conversas resolvidas. A branch é apagada após o merge.
+- O título do pull request segue Conventional Commits, verificado por `.github/workflows/pr-title.yml`.
+- O Dependabot abre pull requests semanais para Composer, GitHub Actions e Docker (`.github/dependabot.yml`).
 
 ## Decisões novas
 
