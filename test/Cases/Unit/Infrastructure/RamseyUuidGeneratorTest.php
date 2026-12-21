@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace HyperfTest\Cases\Unit\Infrastructure;
 
 use App\Infrastructure\Uuid\RamseyUuidGenerator;
+use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\TestCase;
 
 final class RamseyUuidGeneratorTest extends TestCase
@@ -13,19 +15,16 @@ final class RamseyUuidGeneratorTest extends TestCase
     {
         self::assertMatchesRegularExpression(
             '/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/',
-            (new RamseyUuidGenerator())->generate(),
+            (new RamseyUuidGenerator())->generate(new DateTimeImmutable()),
         );
     }
 
-    public function testTimestampIsCurrentUnixMilliseconds(): void
+    public function testTimestampIsTheGivenDateInUnixMilliseconds(): void
     {
-        $before = (int) floor(microtime(true) * 1000);
-        $value = (new RamseyUuidGenerator())->generate();
-        $after = (int) floor(microtime(true) * 1000);
+        $at = new DateTimeImmutable('2024-03-15 12:30:45.123456', new DateTimeZone('UTC'));
 
-        $milliseconds = hexdec(str_replace('-', '', substr($value, 0, 13)));
+        $value = (new RamseyUuidGenerator())->generate($at);
 
-        self::assertGreaterThanOrEqual($before, $milliseconds);
-        self::assertLessThanOrEqual($after, $milliseconds);
+        self::assertSame((int) $at->format('Uv'), hexdec(str_replace('-', '', substr($value, 0, 13))));
     }
 }

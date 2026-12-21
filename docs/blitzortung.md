@@ -175,6 +175,6 @@ Os campos `alt`, `pol`, `mds`, `mcg`, `status`, `region` e `delay` do raio, e `a
 
 ### Limites conhecidos
 
-- **O `id` é gerado na captura, e não derivado de `time|lat|lon`.** A deduplicação existe só na memória do processo. Quando o `capture` reinicia, o feed reenvia o histórico recente, e esses raios ganham `id` novos e viram linhas repetidas no Cassandra. Uma chave determinística resolveria isso; a mudança está pendente ([ADR 0022](adr/0022-fila-de-raios-com-redis-streams.md)).
-- **O horário do `id` é o da captura**, alguns segundos depois do raio. Para buscar por data, use `occurred_at`.
+- **O `id` usa o `occurred_at` como horário do UUIDv7, e o resto é aleatório, não derivado de `time|lat|lon`.** A deduplicação existe só na memória do processo. Quando o `capture` reinicia, o feed reenvia o histórico recente, e esses raios ganham `id` novos e viram linhas repetidas no Cassandra. Uma chave determinística resolveria isso; a mudança está pendente ([ADR 0022](adr/0022-fila-de-raios-com-redis-streams.md)).
+- **O horário do `id` é o do raio, com milissegundos, nos raios gravados a partir da mudança.** Nos anteriores, é o da captura, alguns segundos depois. Para buscar por data, use `occurred_at`.
 - **Uma instância só.** Duas capturas em paralelo gravariam cada raio duas vezes, com `id` diferentes.

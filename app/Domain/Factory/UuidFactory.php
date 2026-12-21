@@ -6,6 +6,7 @@ namespace App\Domain\Factory;
 
 use App\Domain\Gateway\UuidGeneratorInterface;
 use App\Domain\ValueObject\Uuid;
+use DateTimeImmutable;
 
 final class UuidFactory
 {
@@ -13,8 +14,8 @@ final class UuidFactory
     {
     }
 
-    public function create(): Uuid
+    public function create(DateTimeImmutable $at): Uuid
     {
-        return new Uuid($this->generator->generate());
+        return new Uuid($this->generator->generate($at));
     }
 }
