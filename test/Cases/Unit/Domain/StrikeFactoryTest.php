@@ -22,6 +22,25 @@ final class StrikeFactoryTest extends TestCase
         self::assertEquals([new Detection(12, new Coordinates(-23.5, -46.6), 1500)], $strike->detections);
     }
 
+    public function testCreateGeneratesTheIdFromOccurredAt(): void
+    {
+        $occurredAt = new DateTimeImmutable('2024-03-15 12:30:45.123');
+        $generator = new class implements UuidGeneratorInterface {
+            public ?DateTimeImmutable $received = null;
+
+            public function generate(DateTimeImmutable $at): string
+            {
+                $this->received = $at;
+
+                return '0197a3e0-0000-7000-8000-000000000000';
+            }
+        };
+
+        (new StrikeFactory(new UuidFactory($generator)))->create(-23.55, -46.63, $occurredAt);
+
+        self::assertSame($occurredAt, $generator->received);
+    }
+
     public function testReconstituteKeepsTheStoredIdAndBuildsTheDetections(): void
     {
         $strike = $this->factory()->reconstitute(
@@ -44,7 +63,7 @@ final class StrikeFactoryTest extends TestCase
     private function factory(): StrikeFactory
     {
         $generator = new class implements UuidGeneratorInterface {
-            public function generate(): string
+            public function generate(DateTimeImmutable $at): string
             {
                 return '0197a3e0-0000-7000-8000-000000000000';
             }

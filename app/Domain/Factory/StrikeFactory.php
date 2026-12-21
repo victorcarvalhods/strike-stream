@@ -22,7 +22,7 @@ final class StrikeFactory
         DateTimeImmutable $occurredAt,
         array $detections = [],
     ): Strike {
-        return $this->build($this->uuids->create(), $latitude, $longitude, $occurredAt, $detections);
+        return $this->build($this->uuids->create($occurredAt), $latitude, $longitude, $occurredAt, $detections);
     }
 
     public function reconstitute(

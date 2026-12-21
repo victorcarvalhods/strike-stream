@@ -61,7 +61,7 @@ final class RedisStrikeQueueTest extends TestCase
     private function strike(): Strike
     {
         return (new StrikeFactory(new UuidFactory(new class implements UuidGeneratorInterface {
-            public function generate(): string
+            public function generate(DateTimeImmutable $at): string
             {
                 return '0197a3e0-0000-7000-8000-000000000001';
             }

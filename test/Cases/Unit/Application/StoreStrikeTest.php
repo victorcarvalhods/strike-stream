@@ -29,7 +29,7 @@ final class StoreStrikeTest extends TestCase
     private function uuids(): UuidGeneratorInterface
     {
         return new class implements UuidGeneratorInterface {
-            public function generate(): string
+            public function generate(DateTimeImmutable $at): string
             {
                 return '0197a3e0-0000-7000-8000-000000000000';
             }
